@@ -97,6 +97,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .q-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
 .q-sym{font-family:var(--sp-font-display);font-size:28px;font-weight:700;color:white}
 .q-name{font-size:12px;color:var(--dim);margin-top:2px}
+.q-price,.wl-price,.wl-chg{transition:color .5s}
+.tick-up{color:#86efac!important}.tick-down{color:#fca5a5!important}
 .q-price{font-family:var(--sp-font-mono);font-size:32px;font-weight:500;color:white;text-align:right}
 .q-chg{font-family:var(--sp-font-mono);font-size:13px;text-align:right;margin-top:2px}
 .q-meta{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:16px}
@@ -2001,7 +2003,7 @@ async function loadWatchlist(){
       const chgStr = price != null ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '';
       const disp = q.symbol.replace(/\.[A-Z]+$/, '');
       const sym = q.symbol;
-      return '<div class="wl-item" onclick="document.getElementById(\'symInput\').value=\'' + sym + '\';search()" title="' + (q.shortName||sym) + '">'
+      return '<div class="wl-item" data-sym="' + sym + '" onclick="document.getElementById(\'symInput\').value=\'' + sym + '\';search()" title="' + (q.shortName||sym) + '">'
         + '<div><div class="wl-sym">' + disp + '</div><div class="wl-name">' + (q.shortName||sym) + '</div></div>'
         + '<div><div class="wl-price">' + priceStr + '</div><div class="wl-chg" style="color:' + col + '">' + chgStr + '</div></div>'
         + '</div>';
@@ -2159,13 +2161,62 @@ function checkMarginCall(){
   }
 }
 
+// Live prices: every 5 seconds, update the numbers in place (no reload, chart and news stay put)
+(function(){
+  let busy = false;
+  function pulse(el, up){
+    if(!el) return;
+    el.classList.remove('tick-up','tick-down'); void el.offsetWidth;
+    el.classList.add(up ? 'tick-up' : 'tick-down');
+    setTimeout(function(){ el.classList.remove('tick-up','tick-down'); }, 700);
+  }
+  async function tick(){
+    if(busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    try{
+      const syms = (mkt.watchlist || []).slice();
+      const liveCur = current && !current.isCustomFund ? current : null;
+      if(liveCur && syms.indexOf(liveCur.symbol) < 0) syms.push(liveCur.symbol);
+      if(!syms.length) return;
+      const endpoint = mkt.useProxy ? '/api/quotes?symbols=' : '/api/intl-quotes?symbols=';
+      const r = await fetchT(API + endpoint + syms.map(encodeURIComponent).join(','), 8000);
+      const d = await r.json();
+      const map = {};
+      (d && d.quoteResponse && d.quoteResponse.result || []).forEach(function(q){ if(q && q.regularMarketPrice) map[q.symbol] = q; });
+      document.querySelectorAll('#watchlistItems .wl-item[data-sym]').forEach(function(row){
+        const q = map[row.getAttribute('data-sym')]; if(!q) return;
+        const pe = row.querySelector('.wl-price'), ce = row.querySelector('.wl-chg');
+        const nt = f(q.regularMarketPrice), chg = q.regularMarketChangePercent || 0;
+        if(pe && pe.textContent !== nt){ const was = parseFloat(String(pe.textContent).replace(/[^0-9.\-]/g,'')); pe.textContent = nt; pulse(pe, q.regularMarketPrice >= was || isNaN(was)); }
+        if(ce){ ce.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%'; ce.style.color = chg >= 0 ? '#86efac' : '#fca5a5'; }
+      });
+      if(liveCur && map[liveCur.symbol] && current && current.symbol === liveCur.symbol){
+        const q = map[liveCur.symbol], old = current.regularMarketPrice;
+        if(q.regularMarketPrice !== old){
+          current.regularMarketPrice = q.regularMarketPrice;
+          current.regularMarketChange = q.regularMarketChange;
+          current.regularMarketChangePercent = q.regularMarketChangePercent;
+          const pEl = document.querySelector('#quoteArea .q-price'), cEl = document.querySelector('#quoteArea .q-chg');
+          const chg = q.regularMarketChange || 0, pct = q.regularMarketChangePercent || 0;
+          if(pEl){ pEl.textContent = f(q.regularMarketPrice); pulse(pEl, q.regularMarketPrice >= old); }
+          if(cEl){ cEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)'; cEl.style.color = chg >= 0 ? '#86efac' : '#fca5a5'; }
+          try{ updateSummary(); }catch(e){}
+        }
+      }
+    }catch(e){ /* try again next tick */ }
+    finally{ busy = false; }
+  }
+  setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') tick(); });
+})();
+
 // Auto-refresh every 30 seconds
 setInterval(async()=>{
   await loadWatchlist();
   await renderPort();
   await updatePortStats();
   checkMarginCall();
-  if(current){try{const q=await getQuote(current.symbol);if(q){current=q;showQuote(q);updateSummary();if(assetMode==='options')updateOptionSummary();if(assetMode==='alert')updateAlertSummary();}}catch(e){}}
+  if(current){try{const q=await getQuote(current.symbol);if(q){current=q;updateSummary();if(assetMode==='options')updateOptionSummary();if(assetMode==='alert')updateAlertSummary();}}catch(e){}}
   await checkPendingOrders();
   await checkOptionExpirations();
   await checkPriceAlerts();
@@ -2177,7 +2228,7 @@ setInterval(async()=>{
 const li=document.createElement('div');
 var liHome=document.querySelector('.watchlist-panel .disc');
 li.style.cssText=liHome?'display:flex;align-items:center;gap:6px;padding:8px 16px;font-size:10.5px;color:rgba(255,255,255,0.4);font-family:var(--sp-font-mono);border-top:1px solid rgba(255,255,255,0.075);background:#0e1115;flex-shrink:0':'position:fixed;bottom:16px;left:16px;background:#111;border:1px solid rgba(255,255,255,0.08);border-radius:4px;padding:6px 12px;font-size:11px;color:rgba(255,255,255,0.4);font-family:var(--sp-font-mono);z-index:50;display:flex;align-items:center;gap:6px';
-li.innerHTML='<span style="width:6px;height:6px;background:#16a34a;display:inline-block;animation:p 2s infinite"></span>Live · refreshes every 30s';
+li.innerHTML='<span style="width:6px;height:6px;background:#16a34a;display:inline-block;animation:p 2s infinite"></span>Live · prices update every 5s';
 if(liHome) liHome.parentNode.insertBefore(li,liHome); else document.body.appendChild(li);
 const st=document.createElement('style');
 st.textContent='@keyframes p{0%,100%{opacity:1}50%{opacity:0.3}}';

@@ -87,10 +87,10 @@ const finiteNumber = (value) => {
 };
 
 const inflightFetches = new Map();
-const cachedFetch = (url, type = "json", timeoutMs = 8000) => {
+const cachedFetch = (url, type = "json", timeoutMs = 8000, ttlMs = CACHE_TTL_MS) => {
   const key = `${type}:${url}`;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.time < CACHE_TTL_MS) return Promise.resolve(cached.value);
+  if (cached && Date.now() - cached.time < ttlMs) return Promise.resolve(cached.value);
   // Many users ask for the same thing at once: share one upstream request instead of firing one each.
   if (inflightFetches.has(key)) return inflightFetches.get(key);
   const p = cachedFetchUncached(url, type, timeoutMs, key).finally(() => inflightFetches.delete(key));
@@ -141,7 +141,8 @@ const fetchFinnhubJson = async (pathName, params = {}) => {
   const url = new URL(`${FINNHUB_BASE_URL}${pathName}`);
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
   url.searchParams.set("token", FINNHUB_API_KEY);
-  return cachedFetch(url.toString(), "json");
+  // Live quotes may be a few seconds old at most; profile/metric data goes through the long cache below.
+  return cachedFetch(url.toString(), "json", 8000, pathName === "/quote" ? 12_000 : CACHE_TTL_MS);
 };
 const fetchFinnhubStatic = quoteConsistency.longCached(fetchFinnhubJson);
 
@@ -262,7 +263,7 @@ const YAHOO_BROWSER_HEADERS = {
 // v8/chart doesn't need the crumb+cookie auth that v7/quote now requires,
 // so it's the reliable path — same pattern already proven out in /api/intl-quotes.
 const YAHOO_TIMEOUT_MS = Number(process.env.YAHOO_TIMEOUT_MS || 5000);
-const YAHOO_QUOTE_TTL_MS = Number(process.env.YAHOO_QUOTE_TTL_MS || 15_000);
+const YAHOO_QUOTE_TTL_MS = Number(process.env.YAHOO_QUOTE_TTL_MS || 5_000);
 const yahooQuoteCache = new Map();
 const yahooQuoteInflight = new Map();
 const fetchWithTimeout = async (url, options, ms) => {
