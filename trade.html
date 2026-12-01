@@ -540,13 +540,23 @@ function fmtMkt(n) {
 
 // Fetch quote — use backend proxy for US, direct Yahoo for international
 // US: use /api/quotes (Yahoo + Finnhub). International: use /api/intl-quotes (browser-spoofed headers)
+// fetch that gives up after ms instead of hanging forever
+function fetchT(url, ms, opts){
+  const ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, ms);
+  return fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal })).finally(function(){ clearTimeout(t); });
+}
 async function fetchQuote(sym) {
   const endpoint = mkt.useProxy ? '/api/quotes?symbols=' : '/api/intl-quotes?symbols=';
-  try {
-    const r = await fetch(API + endpoint + encodeURIComponent(sym));
-    const d = await r.json();
-    return d?.quoteResponse?.result?.[0] || null;
-  } catch(e) { return null; }
+  // One quick retry: a stalled first attempt (cold server, slow provider) usually works the second time.
+  for(let i = 0; i < 2; i++){
+    try {
+      const r = await fetchT(API + endpoint + encodeURIComponent(sym), i ? 12000 : 7000);
+      const d = await r.json();
+      const q = d?.quoteResponse?.result?.[0];
+      if(q) return q;
+    } catch(e) { /* retry */ }
+  }
+  return null;
 }
 
 async function fetchQuotes(syms) {
@@ -796,6 +806,8 @@ function toast(msg,type='ok'){
 }
 
 async function getQuote(sym){
+  // Ask for the price and check for a custom fund at the same time instead of one after the other.
+  const quoteP = fetchQuote(sym); quoteP.catch(function(){});
   const fund = await getFundBySymbolOrCode(sym);
   if(fund){
     // A fund reached by its ticker must never hide a real listed stock with
@@ -807,7 +819,7 @@ async function getQuote(sym){
     }
     return await computeFundQuote(fund);
   }
-  return await fetchQuote(sym);
+  return await quoteP;
 }
 async function fetchRealUsQuote(sym){
   try {
@@ -819,13 +831,21 @@ async function fetchRealUsQuote(sym){
 }
 
 // ── Custom Funds ──
-async function getFundBySymbolOrCode(sym){
-  try {
-    const r = await fetch(SUPA_URL+'/rest/v1/custom_funds?or=(ticker.eq.'+encodeURIComponent(sym)+',code.eq.'+encodeURIComponent(sym)+')&limit=1',
-      {headers:{apikey:SUPA_KEY, Authorization:'Bearer '+SUPA_KEY}});
-    const rows = await r.json();
-    return rows && rows[0] ? rows[0] : null;
-  } catch(e){ return null; }
+const _fundLookups = {};
+function getFundBySymbolOrCode(sym){
+  // Remember the answer for a minute so the second check in the same search is instant.
+  const hit = _fundLookups[sym];
+  if(hit && Date.now() - hit.t < 60000) return hit.p;
+  const p = (async function(){
+    try {
+      const r = await fetchT(SUPA_URL+'/rest/v1/custom_funds?or=(ticker.eq.'+encodeURIComponent(sym)+',code.eq.'+encodeURIComponent(sym)+')&limit=1', 3000,
+        {headers:{apikey:SUPA_KEY, Authorization:'Bearer '+SUPA_KEY}});
+      const rows = await r.json();
+      return rows && rows[0] ? rows[0] : null;
+    } catch(e){ return null; }
+  })();
+  _fundLookups[sym] = { t: Date.now(), p: p };
+  return p;
 }
 async function computeFundQuote(fund){
   const tickers = fund.holdings.map(h => h.ticker);
@@ -1030,7 +1050,6 @@ async function search(){
     document.getElementById('alertPriceInp').value='';
     renderMyAlerts();
   setTimeout(function(){ loadChart(q.symbol,'5d','15m',document.querySelector('.chart-range-btn')); },150);
-  setTimeout(function(){ loadChart(window._lastSymbol,'5d','15m',document.querySelector('.chart-range-btn')); }, 200);
     document.getElementById('noStock').style.display='none';
     document.getElementById('sharesInp').value='';
     updateSummary();
@@ -2528,7 +2547,7 @@ async function loadChart(symbol, range, interval, btnEl) {
   var pts, times;
   try {
     if(!_chartCache[cacheKey]) {
-      var res = await fetch(API + '/api/history?symbol=' + symbol + '&range=' + range + '&interval=' + interval);
+      var res = await fetchT(API + '/api/history?symbol=' + symbol + '&range=' + range + '&interval=' + interval, 12000);
       var data = await res.json();
       var result = data && data.chart && data.chart.result && data.chart.result[0];
       if(!result) throw new Error('No data');
