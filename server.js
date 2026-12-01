@@ -86,11 +86,18 @@ const finiteNumber = (value) => {
   return Number.isFinite(number) ? number : null;
 };
 
-const cachedFetch = async (url, type = "json", timeoutMs = 8000) => {
+const inflightFetches = new Map();
+const cachedFetch = (url, type = "json", timeoutMs = 8000) => {
   const key = `${type}:${url}`;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.time < CACHE_TTL_MS) return cached.value;
-
+  if (cached && Date.now() - cached.time < CACHE_TTL_MS) return Promise.resolve(cached.value);
+  // Many users ask for the same thing at once: share one upstream request instead of firing one each.
+  if (inflightFetches.has(key)) return inflightFetches.get(key);
+  const p = cachedFetchUncached(url, type, timeoutMs, key).finally(() => inflightFetches.delete(key));
+  inflightFetches.set(key, p);
+  return p;
+};
+const cachedFetchUncached = async (url, type, timeoutMs, key) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -254,8 +261,28 @@ const YAHOO_BROWSER_HEADERS = {
 
 // v8/chart doesn't need the crumb+cookie auth that v7/quote now requires,
 // so it's the reliable path — same pattern already proven out in /api/intl-quotes.
-const fetchYahooChartQuote = async (symbol) => {
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`, { headers: YAHOO_BROWSER_HEADERS });
+const YAHOO_TIMEOUT_MS = Number(process.env.YAHOO_TIMEOUT_MS || 5000);
+const YAHOO_QUOTE_TTL_MS = Number(process.env.YAHOO_QUOTE_TTL_MS || 15_000);
+const yahooQuoteCache = new Map();
+const yahooQuoteInflight = new Map();
+const fetchWithTimeout = async (url, options, ms) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try { return await fetch(url, { ...options, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+};
+const fetchYahooChartQuote = (symbol) => {
+  const hit = yahooQuoteCache.get(symbol);
+  if (hit && Date.now() - hit.time < YAHOO_QUOTE_TTL_MS) return Promise.resolve(hit.value);
+  if (yahooQuoteInflight.has(symbol)) return yahooQuoteInflight.get(symbol);
+  const p = fetchYahooChartQuoteRaw(symbol)
+    .then((value) => { yahooQuoteCache.set(symbol, { time: Date.now(), value }); return value; })
+    .finally(() => yahooQuoteInflight.delete(symbol));
+  yahooQuoteInflight.set(symbol, p);
+  return p;
+};
+const fetchYahooChartQuoteRaw = async (symbol) => {
+  const r = await fetchWithTimeout(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`, { headers: YAHOO_BROWSER_HEADERS }, YAHOO_TIMEOUT_MS);
   if (!r.ok) throw new Error(`chart ${r.status}`);
   const data = await r.json();
   const meta = data?.chart?.result?.[0]?.meta;
@@ -296,6 +323,14 @@ const getQuotePayload = async (symbols) => {
   const providerErrors = [];
   const quoteMap = {};
 
+  // Finnhub enrichment starts at the same time as Yahoo instead of after it, and never holds the response up
+  // for more than a few seconds (it keeps filling its own cache in the background when it is slow).
+  const FINNHUB_WAIT_MS = Number(process.env.FINNHUB_WAIT_MS || 3500);
+  const finnhubPromise = Promise.race([
+    getFinnhubQuoteMap(cleanSymbols),
+    new Promise((resolve) => setTimeout(() => resolve({ __timedOut: true }), FINNHUB_WAIT_MS))
+  ]).catch((error) => { providerErrors.push(`Finnhub: ${error.message}`); return {}; });
+
   await Promise.all(cleanSymbols.map(async (symbol) => {
     try {
       quoteMap[symbol] = await fetchYahooChartQuote(symbol);
@@ -304,7 +339,7 @@ const getQuotePayload = async (symbols) => {
       try {
         const url = new URL(YAHOO_QUOTE_URL);
         url.searchParams.set("symbols", symbol);
-        const r = await fetch(url.toString(), { headers: YAHOO_BROWSER_HEADERS });
+        const r = await fetchWithTimeout(url.toString(), { headers: YAHOO_BROWSER_HEADERS }, YAHOO_TIMEOUT_MS);
         if (!r.ok) throw new Error(`Provider returned ${r.status}`);
         const data = await r.json();
         const q = data?.quoteResponse?.result?.[0];
@@ -317,10 +352,8 @@ const getQuotePayload = async (symbols) => {
   }));
 
   const payload = { quoteResponse: { result: Object.values(quoteMap) } };
-  const finnhubMap = await getFinnhubQuoteMap(cleanSymbols).catch((error) => {
-    providerErrors.push(`Finnhub: ${error.message}`);
-    return {};
-  });
+  let finnhubMap = await finnhubPromise;
+  if (finnhubMap.__timedOut) { providerErrors.push("Finnhub: slow, skipped for this request"); finnhubMap = {}; }
   const settleNow = Date.now();
   cleanSymbols.forEach((symbol) => {
     quoteMap[symbol] = quoteConsistency.settleQuote(symbol, quoteMap[symbol], finnhubMap[symbol], settleNow);
