@@ -1,3 +1,14 @@
+// Session tokens are base64url (they can contain - and _). Plain atob() throws on those, which silently broke
+// anything that reads the signed-in user id from the token. Make atob accept both forms.
+if(!window.__atobFixed){
+  window.__atobFixed = true;
+  const _atob = window.atob.bind(window);
+  window.atob = function(str){
+    let s = String(str).replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length % 4) s += '=';
+    return _atob(s);
+  };
+}
 (function(){
   // Same page whether it is opened as /dashboard or /dashboard.html
   var path = window.location.pathname.replace(/\.html$/, '') || '/';

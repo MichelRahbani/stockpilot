@@ -1,3 +1,14 @@
+// Session tokens are base64url (they can contain - and _). Plain atob() throws on those, which silently broke
+// anything that reads the signed-in user id from the token. Make atob accept both forms.
+if(!window.__atobFixed){
+  window.__atobFixed = true;
+  const _atob = window.atob.bind(window);
+  window.atob = function(str){
+    let s = String(str).replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length % 4) s += '=';
+    return _atob(s);
+  };
+}
 // ── Bullpen shared helpers ──
 // Used by bullpen.html, bullpen-draft.html, and bullpen-league.html.
 // This file exists so these three pages don't each carry their own
@@ -18,7 +29,10 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 // successful save — nothing in the UI would ever show the failure.
 function isTokenExpired(token){
   try{
-    const payload = JSON.parse(atob(token.split('.')[1]));
+    // base64url (- and _) must be converted before atob() can read it
+    let b = token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    while(b.length % 4) b += '=';
+    const payload = JSON.parse(atob(b));
     return !payload.exp || payload.exp * 1000 < Date.now();
   }catch(e){
     return true; // unreadable token — treat as expired, don't trust it
