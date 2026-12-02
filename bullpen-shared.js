@@ -45,10 +45,16 @@ function writeAuthToken(){
 }
 
 async function sbGet(table, qs){
-  const r = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?'+qs, {
-    headers:{ apikey: SUPABASE_KEY, Authorization: 'Bearer '+SUPABASE_KEY }
-  });
-  return r.json();
+  // Give up after 15 seconds so pages show an error and a way to retry instead of sitting on "Loading..." forever
+  // when the database is slow or unreachable.
+  const ctl = new AbortController(), timer = setTimeout(function(){ ctl.abort(); }, 15000);
+  try{
+    const r = await fetch(SUPABASE_URL+'/rest/v1/'+table+'?'+qs, {
+      headers:{ apikey: SUPABASE_KEY, Authorization: 'Bearer '+SUPABASE_KEY },
+      signal: ctl.signal
+    });
+    return await r.json();
+  } finally { clearTimeout(timer); }
 }
 
 async function sbPost(table, body){

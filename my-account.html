@@ -166,7 +166,7 @@ async function loadClasses(uid){
       </a>
     `).join('');
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your classes.</div>';
+    el.innerHTML = '<div class="empty">Could not load your classes. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
@@ -192,7 +192,7 @@ async function loadMadness(uid){
         </a>`;
     }).join('') || '<div class="empty">You haven\'t joined or created a Bullpen Madness tournament yet.</div>';
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your tournaments.</div>';
+    el.innerHTML = '<div class="empty">Could not load your tournaments. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
@@ -221,7 +221,7 @@ async function loadShowdown(uid){
         </a>`;
     }).join('') || '<div class="empty">You haven\'t joined or created a Bullpen Showdown yet.</div>';
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your showdowns.</div>';
+    el.innerHTML = '<div class="empty">Could not load your showdowns. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
@@ -248,7 +248,7 @@ async function loadH2H(uid){
         </a>`;
     }).join('') || '<div class="empty">You haven\'t started a Bullpen 1v1 duel yet.</div>';
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your duels.</div>';
+    el.innerHTML = '<div class="empty">Could not load your duels. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
@@ -274,7 +274,7 @@ async function loadLeague(uid){
         </a>`;
     }).join('') || '<div class="empty">You haven\'t joined or created a Bullpen League yet.</div>';
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your leagues.</div>';
+    el.innerHTML = '<div class="empty">Could not load your leagues. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
@@ -303,7 +303,7 @@ async function loadTeams(uid){
         </a>`;
     }).join('') || '<div class="empty">You haven\'t joined or created a Bullpen Team yet.</div>';
   } catch(e){
-    el.innerHTML = '<div class="empty">Could not load your teams.</div>';
+    el.innerHTML = '<div class="empty">Could not load your teams. The server may be slow. <a href="" onclick="location.reload();return false" style="color:inherit;text-decoration:underline">Try again</a></div>';
   }
 }
 
