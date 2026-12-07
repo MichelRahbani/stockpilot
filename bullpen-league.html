@@ -251,6 +251,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
           <div style="font-size:11px;color:var(--muted)">Worst stock</div>
         </div>
       </div>
+      <a id="recapShare" href="/cockpit.html" style="align-self:center;background:var(--green);color:#04110b;font-weight:800;font-size:12px;padding:9px 14px;border-radius:999px;text-decoration:none">Share to Cockpit</a>
       <button onclick="document.getElementById('weeklyRecapBanner').style.display='none'" style="background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:18px;align-self:flex-start">✕</button>
     </div>
   </div>
@@ -888,6 +889,8 @@ function showWeeklyRecap(){
   document.getElementById('recapBestStock').textContent = best.t+(best.v!=-999?' +'+best.v.toFixed(1)+'%':'');
   document.getElementById('recapWorstStock').textContent = worst.t+(worst.v!=999?' '+worst.v.toFixed(1)+'%':'');
 
+  const rs=document.getElementById('recapShare');
+  if(rs) rs.href='/cockpit.html#compose='+encodeURIComponent('Week '+recap.week+' in my Bullpen league: I scored '+(myScore>=0?'+':'')+myScore.toFixed(2)+'%. How is your week going? ');
   document.getElementById('weeklyRecapBanner').style.display='block';
   // Mark as shown
   recap.shown=true;

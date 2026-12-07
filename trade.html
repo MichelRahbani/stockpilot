@@ -808,6 +808,21 @@ function fs(n){
   return f(n);
 }
 
+function offerShare(text, sent){
+  // After a trade: a small button that opens the Cockpit with the post already written
+  try{
+    let b=document.getElementById('shareTradeBtn');
+    if(!b){
+      b=document.createElement('a'); b.id='shareTradeBtn';
+      b.style.cssText='position:fixed;left:20px;bottom:20px;z-index:998;background:#2ecc9a;color:#04110b;font:800 13px sans-serif;padding:11px 16px;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+      document.body.appendChild(b);
+    }
+    b.textContent='Share this trade to Cockpit';
+    b.href='/cockpit.html#compose='+encodeURIComponent(text)+(sent?'&s='+sent:'');
+    b.style.display='block';
+    clearTimeout(offerShare._t); offerShare._t=setTimeout(function(){ b.style.display='none'; }, 15000);
+  }catch(e){}
+}
 function toast(msg,type='ok'){
   const t=document.getElementById('toast');
   t.textContent=msg; t.className='toast show '+type;
@@ -1719,6 +1734,7 @@ function execute(){
     }
     port.trades.unshift({side:'buy',sym,shares,price,total,date:new Date().toISOString()});
     toast('✅ Bought '+shares+' '+sym+' @ '+f(price));
+    offerShare('Bought '+shares+' $'+sym+' at $'+Number(price).toFixed(2)+' in the StockPilot Virtual Market. Why: ', 'bull');
   } else {
     const p = port.pos[sym] || {qty:0, avg:0, name: current.longName||current.shortName||sym};
     const currentQty = p.qty;
@@ -1746,6 +1762,7 @@ function execute(){
       port.pos[sym]=p;
     }
     port.trades.unshift({side:'sell',sym,shares,price,total,date:new Date().toISOString()});
+    offerShare((shares > currentQty && currentQty >= 0 ? 'Shorted ' : 'Sold ')+shares+' $'+sym+' at $'+Number(price).toFixed(2)+' in the StockPilot Virtual Market. Why: ', (shares > currentQty && currentQty >= 0) ? 'bear' : null);
     toast((shares > currentQty && currentQty >= 0) ? '🔻 Shorted '+(shares-Math.max(0,currentQty))+' '+sym+' @ '+f(price) : '✅ Sold '+shares+' '+sym+' @ '+f(price));
   }
   save();

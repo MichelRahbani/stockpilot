@@ -30,6 +30,7 @@ const CACHE_TTL_MS = Number(process.env.CACHE_TTL_MS || 60_000);
 const FINNHUB_API_KEY = (process.env.FINNHUB_API_KEY || "").replace(/^["']|["']$/g, "");
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://xkfxofcmrmpazfjviatq.supabase.co";
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || "";
+let cockpitScoreLastRun = 0;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhrZnhvZmNtcm1wYXpmanZpYXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNzE5MDcsImV4cCI6MjA5Mzk0NzkwN30.DiO5Xo-gh-t_gq_IuSiqXlwX6_LIw3YvZgugknz1o_Q";
 const SEC_USER_AGENT = process.env.SEC_USER_AGENT || "StockPilot educational app contact@example.com";
 
@@ -1453,6 +1454,64 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { success: true, timestamp: now.toISOString(), processed: results.length, scoring: "rostered-teams-only", results });
       } catch (e) {
         return send(res, 500, { error: e.message });
+      }
+    }
+    if (reqUrl.pathname === "/api/cockpit-score") {
+      // Scores Cockpit bull/bear calls 7 days after they were posted, using the real daily closes.
+      // Triggered by visits to the Cockpit (and safe to hit from a cron). Needs SUPABASE_SERVICE_KEY.
+      try {
+        if (!SUPABASE_SERVICE_KEY) return send(res, 200, { ok: false, error: "SUPABASE_SERVICE_KEY is not set on the server, so calls cannot be scored." });
+        if (Date.now() - cockpitScoreLastRun < 5 * 60 * 1000) return send(res, 200, { ok: true, skipped: "ran recently" });
+        cockpitScoreLastRun = Date.now();
+        const H = { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" };
+        const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+        const due = await fetch(`${SUPABASE_URL}/rest/v1/cockpit_calls?scored=eq.false&made_at=lte.${encodeURIComponent(cutoff)}&order=made_at.asc&limit=40`, { headers: H }).then(r => r.json());
+        if (!Array.isArray(due)) return send(res, 200, { ok: false, error: "cockpit_calls not found. Run cockpit_v2.sql in Supabase." });
+
+        const histCache = {};
+        const series = async (ticker, oldest) => {
+          const range = (Date.now() - oldest) > 75 * 86400000 ? "1y" : "3mo";
+          const key = ticker + ":" + range;
+          if (!histCache[key]) {
+            histCache[key] = getHistoryPayload(ticker, range, "1d", false).then(h => {
+              const r0 = h && h.chart && h.chart.result && h.chart.result[0];
+              const ts = (r0 && r0.timestamp) || [], cl = (r0 && r0.indicators && r0.indicators.quote && r0.indicators.quote[0] && r0.indicators.quote[0].close) || [];
+              const out = [];
+              ts.forEach((t, i) => { if (cl[i] != null) out.push({ t: t * 1000, c: cl[i] }); });
+              return out;
+            }).catch(() => null);
+          }
+          return histCache[key];
+        };
+        const lastAtOrBefore = (bars, ms) => { let best = -1; bars.forEach((b, i) => { if (b.t <= ms) best = i; }); return best; };
+
+        let scored = 0, voided = 0, skipped = 0;
+        for (const c of due) {
+          const bars = await series(c.ticker, new Date(c.made_at).getTime());
+          if (bars === null) { skipped++; continue; }           // data source failed: try again next time
+          const madeMs = new Date(c.made_at).getTime();
+          const iEntry = lastAtOrBefore(bars, madeMs), iExit = lastAtOrBefore(bars, madeMs + 7 * 86400000);
+          const patch = { scored: true, scored_at: new Date().toISOString() };
+          if (iEntry < 0 || iExit <= iEntry) {
+            patch.voided = true; voided++;
+          } else {
+            const entry = bars[iEntry].c, exit = bars[iExit].c, ret = (exit - entry) / entry * 100;
+            patch.entry_price = +entry.toFixed(4); patch.exit_price = +exit.toFixed(4); patch.ret_pct = +ret.toFixed(2);
+            patch.correct = c.sentiment === "bull" ? ret > 0 : ret < 0;
+            scored++;
+          }
+          await fetch(`${SUPABASE_URL}/rest/v1/cockpit_calls?post_id=eq.${c.post_id}`, { method: "PATCH", headers: H, body: JSON.stringify(patch) });
+          if (!patch.voided) {
+            const sign = patch.ret_pct >= 0 ? "+" : "";
+            await fetch(`${SUPABASE_URL}/rest/v1/cockpit_notifications`, {
+              method: "POST", headers: H,
+              body: JSON.stringify({ user_id: c.user_id, type: "call", post_id: c.post_id, snippet: `$${c.ticker} ${c.sentiment} call: the stock moved ${sign}${patch.ret_pct}% in 7 days. ${patch.correct ? "You were right." : "Not this time."}` })
+            }).catch(() => {});
+          }
+        }
+        return send(res, 200, { ok: true, due: due.length, scored, voided, skipped });
+      } catch (e) {
+        return send(res, 500, { ok: false, error: e.message });
       }
     }
     if (req.method === "GET" && reqUrl.pathname === "/") {

@@ -277,6 +277,8 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
   </div>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="navUser"></span>
+    <button class="iconbtn" id="navSearch" onclick="openSearchView()" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+    <button class="iconbtn" id="navBell" onclick="openNotifsView()" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><i class="bell-dot" id="badgeBell"></i></button>
     <button id="navSignIn" class="nav-btn red" onclick="openSignin()">Sign In</button>
     <button id="navSignOut" class="nav-btn" style="display:none" onclick="signOutTrade()">Sign Out</button>
   </div>
@@ -291,33 +293,54 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
     <button id="railGroups" onclick="openGroupsView()"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.2 4.2 2.3 4.2 4.8"/></svg><span>Groups</span></button>
     <button id="railMsgs" onclick="openMessagesView()"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg><span>Messages</span><i class="badge-dot" id="badgeRail"></i></button>
     <button id="railFriends" onclick="openFriendsView()"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.3"/><path d="M4 20c0-3.4 2.7-6 6-6s6 2.6 6 6"/><path d="M19 8v6M16 11h6"/></svg><span>Friends</span><i class="badge-dot" id="badgeFr"></i></button>
+    <button id="railNotifs" onclick="openNotifsView()"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span>Alerts</span><i class="badge-dot" id="badgeRailN"></i></button>
+    <button id="railLeaders" onclick="openLeadersView()"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8"/><path d="M12 13v4M8.5 20h7"/></svg><span>Leaders</span></button>
+    <button id="railAdmin" onclick="openAdminView()" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><span>Admin</span></button>
     <button class="postbtn" onclick="focusComposer()"><span>Post</span></button>
   </aside>
 
   <main class="feed">
     <div class="feed-head">
-      <div class="feed-title"><span id="feedTitle">Cockpit</span> <span id="filterChip" class="filter-chip" onclick="clearFilter()"></span></div>
+      <div class="feed-title"><span id="feedTitle">Cockpit</span> <span id="filterChip" class="filter-chip" onclick="clearFilter()"></span>
+        <span class="mobicons"><button class="iconbtn" onclick="openSearchView()" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="iconbtn" onclick="openNotifsView()" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><i class="bell-dot" id="badgeBellM"></i></button></span></div>
       <div class="tabs" id="tabsBar">
         <button class="tab on" id="tabNew" onclick="setTab('new')">Latest</button>
         <button class="tab" id="tabFollow" onclick="setTab('following')">Following</button>
         <button class="tab" id="tabTop" onclick="setTab('top')">Top</button>
+        <button class="tab" id="tabWatch" onclick="setTab('watch')" style="display:none">My tickers</button>
       </div>
     </div>
 
     <div id="feedWrap">
       <div id="groupHead"></div>
+      <div id="feedHead"></div>
       <div id="composerWrap"></div>
+      <div class="newpill" id="newPill"><button onclick="showNewPosts()"></button></div>
       <div id="feed"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     </div>
     <div id="groupsView" class="view" style="display:none"></div>
     <div id="msgView" class="view" style="display:none"></div>
     <div id="friendsView" class="view" style="display:none"></div>
+    <div id="notifView" class="view" style="display:none"></div>
+    <div id="leadersView" class="view" style="display:none"></div>
+    <div id="searchView" class="view" style="display:none"></div>
+    <div id="adminView" class="view" style="display:none"></div>
   </main>
 
   <aside class="side">
     <div class="sbox">
       <h4>Trending tickers</h4>
       <div id="trending"><p>Nothing yet. Post a take with a $TICKER.</p></div>
+    </div>
+    <div class="sbox">
+      <h4>Top callers</h4>
+      <div id="sideLeaders"><p>Calls are scored 7 days after you post them. Be right to climb this list.</p></div>
+      <p><a href="#leaders" onclick="openLeadersView();return false">See the full leaderboard</a></p>
+    </div>
+    <div class="sbox">
+      <h4>Bring a friend</h4>
+      <p>Debates are better with more people. Share your invite link.</p>
+      <p><button class="btn2 sm g" onclick="inviteFriends()">Copy invite link</button></p>
     </div>
     <div class="sbox">
       <h4>House rules</h4>
@@ -334,6 +357,7 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
   <button id="tbHome" class="on" onclick="goHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button id="tbGroups" onclick="openGroupsView()"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.2 4.2 2.3 4.2 4.8"/></svg>Groups</button>
   <button id="tbFriends" onclick="openFriendsView()"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.3"/><path d="M4 20c0-3.4 2.7-6 6-6s6 2.6 6 6"/><path d="M19 8v6M16 11h6"/></svg>Friends<i class="badge-dot" id="badgeTabF"></i></button>
+  <button id="tbLeaders" onclick="openLeadersView()"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8"/><path d="M12 13v4M8.5 20h7"/></svg>Leaders</button>
   <button id="tbMsgs" onclick="openMessagesView()"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>Messages<i class="badge-dot" id="badgeTab"></i></button>
 </div>
 <button class="fab" onclick="focusComposer()" aria-label="New post"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -341,6 +365,7 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
 
 <!-- SIGN IN -->
 <div class="pm" id="profModal" onclick="if(event.target===this)closeProfile()"><div class="pcard" id="profCard"></div></div>
+<div class="pm" id="obModal"><div class="pcard" id="obCard" style="max-width:440px;text-align:left"></div></div>
 <div id="signinModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
   <div style="background:#0d1117;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:30px;width:90%;max-width:400px;position:relative">
     <button onclick="closeSignin()" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:rgba(255,255,255,0.45);font-size:22px;cursor:pointer">&times;</button>
@@ -369,6 +394,70 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
 .silab{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
 .siinp{width:100%;background:#161b22;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px 14px;color:#fff;font:400 14px var(--sp-font-sans,sans-serif);outline:none;margin-bottom:14px}
 .siinp:focus{border-color:var(--green)}
+.iconbtn{position:relative;background:transparent;border:1px solid rgba(255,255,255,0.15);color:#fff;width:36px;height:34px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn:hover{border-color:rgba(46,204,154,.5)}
+.bell-dot{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;border-radius:9px;background:#ff4d5e;color:#fff;font:800 10px var(--sp-font-sans,sans-serif);display:none;align-items:center;justify-content:center;padding:0 4px}
+.bell-dot.on{display:flex}
+.rail{overflow-y:auto}
+.mobicons{display:none;margin-left:auto;gap:8px}
+@media(max-width:640px){.mobicons{display:flex}.mobicons .iconbtn{border-color:var(--line)}}
+.newpill{display:none;position:sticky;top:112px;z-index:15;justify-content:center;padding:8px 0}
+.newpill.on{display:flex}
+.newpill button{background:var(--green);color:#04110b;border:0;font:800 13px var(--sp-font-sans,sans-serif);padding:8px 18px;border-radius:999px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.more{text-align:center;padding:18px}
+.callpill{font:700 10px var(--sp-font-mono,monospace);letter-spacing:.4px;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.callpill.ok{color:var(--green);border-color:rgba(46,204,154,.45)}
+.callpill.no{color:var(--red);border-color:rgba(255,77,94,.4)}
+.mn{color:#8ab4ff;font-weight:600;cursor:pointer}
+.mn:hover{text-decoration:underline}
+.tkhead{padding:16px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(46,204,154,.06),transparent)}
+.tkhead .tt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tkhead .sym{font:800 26px var(--sp-font-mono,monospace);color:var(--green)}
+.tkhead .px{font:600 18px var(--sp-font-mono,monospace)}
+.tkhead svg.spark{display:block;width:100%;height:64px;margin:10px 0 6px}
+.tkhead .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg3);margin:8px 0 4px}
+.tkhead .bar i{display:block;height:100%}
+.tkhead .sub{font-size:12px;color:var(--muted)}
+.tkhead .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nrow{display:flex;gap:12px;align-items:flex-start;padding:13px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.nrow:hover{background:rgba(255,255,255,.03)}
+.nrow.unr{background:rgba(46,204,154,.07)}
+.nrow .ni{flex:1;min-width:0;font-size:14.5px;line-height:1.4}
+.nrow .ni small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrow .nt{font-size:12px;color:var(--muted);flex:none}
+.nic{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg3);font-size:16px}
+.lrow{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.lrow.me{background:rgba(46,204,154,.07)}
+.lrow .rk{width:26px;text-align:center;font:800 15px var(--sp-font-mono,monospace);color:var(--muted)}
+.lrow .ln{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.lrow .ln small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.lrow .lw{font:800 16px var(--sp-font-mono,monospace);color:var(--green);text-align:right}
+.lrow .lw small{display:block;font:500 11px var(--sp-font-mono,monospace);color:var(--muted)}
+.card2{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.card2 b{display:block;font-size:15px;margin-bottom:2px}
+.card2 span{font-size:13px;color:var(--muted);line-height:1.45}
+.srch{display:flex;gap:8px;margin-bottom:14px}
+.srch input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:12px 16px;color:var(--text);font:400 15px var(--sp-font-sans,sans-serif);outline:0}
+.srch input:focus{border-color:rgba(46,204,154,.5)}
+.srow{padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.srow:hover{background:rgba(255,255,255,.03)}
+.srow .sn{font-weight:800;font-size:14px}
+.srow .sb{font-size:14px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edbox textarea{width:100%;background:var(--bg2);border:1px solid rgba(46,204,154,.5);border-radius:10px;padding:10px 12px;color:var(--text);font:400 16px/1.4 var(--sp-font-sans,sans-serif);outline:0;resize:vertical;min-height:70px}
+.edbox .eb{display:flex;gap:8px;align-items:center;margin-top:8px}
+.edbox small{color:var(--muted);font-size:12px;flex:1}
+.mnlist{display:none;background:var(--bg2);border:1px solid var(--line);border-radius:12px;margin:4px 0;overflow:hidden}
+.mnlist.on{display:block}
+.mnlist button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:9px 12px;font:600 14px var(--sp-font-sans,sans-serif);cursor:pointer}
+.mnlist button:hover{background:rgba(255,255,255,.05)}
+.obchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.obchips button{background:var(--bg);border:1.5px solid var(--line);color:var(--text);font:700 13px var(--sp-font-mono,monospace);padding:8px 13px;border-radius:999px;cursor:pointer}
+.obchips button.on{border-color:var(--green);background:rgba(46,204,154,.12);color:var(--green)}
+.arow{padding:14px 4px;border-bottom:1px solid var(--line)}
+.arow .ab{font-size:15px;line-height:1.45;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.arow .am{font-size:12px;color:var(--muted)}
+.arow .abtn{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 
 <script>
@@ -380,6 +469,8 @@ let posts = [], likesBy = {}, repliesBy = {}, quoteCache = {};
 let following = [], followers = [], invites = [];
 let view = 'feed', groupId = null, curGroup = null, myGroups = [], openGroups = [], groupMembers = [], dms = [], blocks = [], peer = null, allowDms = false, msgTimer = null;
 let tab = 'new', tickerFilter = null, sentFilter = null, composeSent = null, loaded = false;
+let singlePost = null, feedMore = false, callsBy = {}, trendBase = [];
+const PAGE = 50;
 const openThreads = new Set();
 
 /* ---------- helpers ---------- */
@@ -435,38 +526,67 @@ function render(text){
   return escapeHtml(text).replace(TK_RE, function(_, t){
     const T = t.toUpperCase();
     return '<span class="tk" data-t="'+T+'">$'+T+'</span>';
+  }).replace(/(^|[^A-Za-z0-9_@])@([A-Za-z0-9_]{2,30})/g, function(_, pre, n){
+    return pre+'<span class="mn" data-mn="'+n+'">@'+n+'</span>';
   });
+}
+function getWatch(){ try{ const w = JSON.parse(localStorage.getItem('ck_watch')||'[]'); return Array.isArray(w) ? w.filter(function(t){ return /^[A-Z]{1,5}([.\-][A-Z])?$/.test(t); }).slice(0,20) : []; }catch(e){ return []; } }
+function callPill(p){
+  const c = callsBy[p.id]; if(!c || c.ret_pct == null) return '';
+  const r = Number(c.ret_pct);
+  return '<span class="callpill '+(c.correct ? 'ok' : 'no')+'" title="Scored 7 days after posting against the real price move">'+(c.correct ? 'RIGHT ' : 'WRONG ')+(r>=0?'+':'')+r.toFixed(1)+'% 7d</span>';
 }
 const I = {
   heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.6 1.1 4.4 2.6h2.6C14.1 6.1 15.7 5 17.7 5c3.4 0 5.3 3.6 3.9 6.8C19.5 16.4 12 21 12 21z"/></svg>',
   chat:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 20.5l1.5-5.2A8 8 0 1 1 21 12z"/></svg>',
   trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg>',
+  share:'<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   ver:'<svg class="ver" viewBox="0 0 24 24"><path d="M12 1.5l2.6 2 3.2-.3 1.2 3 2.9 1.5-.8 3.1 1.5 2.8-2.3 2.2-.4 3.2-3.2.4-2.4 2.2L12 20.4l-2.9 1.9-2.4-2.2-3.2-.4-.4-3.2L1 14.3l1.5-2.8-.8-3.1 2.9-1.5 1.2-3 3.2.3z"/><path d="M8 12.2l2.6 2.6L16 9.4" fill="none" stroke="#04110b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
 /* ---------- data ---------- */
-async function loadFeed(){
+function validTk(t){ return /^[A-Z]{1,5}([.\-][A-Z])?$/.test(t || ''); }
+function feedScope(){
+  if(singlePost) return 'id=eq.'+encodeURIComponent(singlePost);
+  let scope = groupId ? 'group_id=eq.'+groupId : 'group_id=is.null';
+  if(tab === 'following' && !groupId){
+    const ids = following.map(function(f){ return f.followee_id; }).concat([myId()]).filter(Boolean);
+    scope += '&user_id=in.('+ids.join(',')+')';
+  }
+  if(tab === 'watch' && !groupId){
+    const w = getWatch();
+    scope += w.length ? '&tickers=ov.'+encodeURIComponent('{'+w.join(',')+'}') : '&id=eq.00000000-0000-0000-0000-000000000000';
+  }
+  if(tickerFilter && validTk(tickerFilter)) scope += '&tickers=cs.'+encodeURIComponent('{'+tickerFilter+'}');
+  if(sentFilter) scope += '&sentiment=eq.'+sentFilter;
+  return scope;
+}
+async function loadFeed(append){
+  append = append === true;
   try{
-    let scope = groupId ? 'group_id=eq.'+groupId : 'group_id=is.null';
-    if(tab === 'following' && !groupId){
-      const ids = following.map(function(f){ return f.followee_id; }).concat([myId()]).filter(Boolean);
-      scope += '&user_id=in.('+ids.join(',')+')';
-    }
-    const data = await authGet('cockpit_posts', 'select=*&hidden=eq.false&'+scope+'&order=created_at.desc&limit=100');
-    posts = Array.isArray(data) ? data : [];
-    const ids = posts.map(function(p){ return p.id; });
-    likesBy = {}; repliesBy = {};
+    const offset = append ? posts.length : 0;
+    const data = await authGet('cockpit_posts', 'select=*&hidden=eq.false&'+feedScope()+'&order=created_at.desc&limit='+PAGE+'&offset='+offset);
+    const batch = Array.isArray(data) ? data : [];
+    feedMore = batch.length === PAGE && !singlePost;
+    const ids = batch.map(function(p){ return p.id; });
+    if(!append){ likesBy = {}; repliesBy = {}; callsBy = {}; }
     if(ids.length){
       const list = ids.join(',');
-      const [likes, reps] = await Promise.all([
+      const [likes, reps, calls] = await Promise.all([
         authGet('cockpit_likes', 'select=post_id,user_id&post_id=in.('+list+')'),
-        authGet('cockpit_replies', 'select=*&post_id=in.('+list+')&order=created_at.asc')
+        authGet('cockpit_replies', 'select=*&post_id=in.('+list+')&order=created_at.asc'),
+        authGet('cockpit_calls', 'select=post_id,ticker,ret_pct,correct&post_id=in.('+list+')').catch(function(){ return []; })
       ]);
       (Array.isArray(likes)?likes:[]).forEach(function(l){ (likesBy[l.post_id] = likesBy[l.post_id] || []).push(l.user_id); });
       (Array.isArray(reps)?reps:[]).forEach(function(r){ (repliesBy[r.post_id] = repliesBy[r.post_id] || []).push(r); });
+      (Array.isArray(calls)?calls:[]).forEach(function(c){ callsBy[c.post_id] = c; });
     }
+    posts = append ? posts.concat(batch) : batch;
+    if(!groupId && !tickerFilter && !sentFilter && !singlePost && tab === 'new') trendBase = posts;
     loaded = true;
+    if(typeof hideNewPill === 'function' && !append) hideNewPill();
     draw();
     loadQuotes();
   }catch(e){
@@ -525,7 +645,7 @@ function dayDebates(){
   return out;
 }
 function debatesHtml(){
-  if(tickerFilter || sentFilter || tab !== 'new' || groupId) return '';
+  if(singlePost || tickerFilter || sentFilter || tab !== 'new' || groupId) return '';
   return dayDebates().map(function(d, i){
     const idx = DEBATES.indexOf(d);
     const chips = d.t.map(function(t){
@@ -549,7 +669,7 @@ function takeDebate(idx, s){
   window.scrollTo({top:0,behavior:'smooth'}); setTimeout(function(){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 250);
 }
 function pinnedHtml(){
-  if(tickerFilter || sentFilter || tab !== 'new' || groupId) return '';
+  if(singlePost || tickerFilter || sentFilter || tab !== 'new' || groupId) return '';
   return '<article class="post pinned"><div class="av sp"><img src="/logo-mark-256.png" alt=""></div><div class="post-main">'
     +'<div class="pin-tag">'+'Pinned'+'</div>'
     +'<div class="post-top"><span class="pname">'+PINNED.name+'</span>'+I.ver+'<span class="pmeta">@stockpilot</span></div>'
@@ -565,14 +685,15 @@ function postHtml(p){
   }).join('');
   return '<article class="post" id="p_'+p.id+'">'+avatar(p.author_name)
     +'<div class="post-main"><div class="post-top"><span class="pname dm" data-dm="'+p.user_id+'" data-n="'+escapeHtml(p.author_name)+'">'+escapeHtml(p.author_name)+'</span>'
-    +(p.sentiment ? '<span class="senti-pill '+p.sentiment+'">'+(p.sentiment==='bull'?'BULL':'BEAR')+'</span>' : '')
-    +'<span class="pmeta">· '+ago(p.created_at)+'</span></div>'
-    +'<div class="pbody">'+render(p.body)+'</div>'+quoteChips(p)
+    +(p.sentiment ? '<span class="senti-pill '+p.sentiment+'">'+(p.sentiment==='bull'?'BULL':'BEAR')+'</span>' : '')+callPill(p)
+    +'<span class="pmeta">· '+ago(p.created_at)+(p.edited_at ? ' · edited' : '')+'</span></div>'
+    +'<div class="pbody" id="pb_'+p.id+'">'+render(p.body)+'</div>'+quoteChips(p)
     +'<div class="actions">'
     +'<button class="act rep'+(open?' open':'')+'" data-act="toggle" data-id="'+p.id+'">'+I.chat+'<span>'+(reps.length||'')+'</span></button>'
     +'<button class="act like'+(liked?' liked':'')+'" data-act="like" data-id="'+p.id+'">'+I.heart+'<span>'+(likes.length||'')+'</span></button>'
-    +(mine ? '<button class="act del push" data-act="del" data-id="'+p.id+'" title="Delete">'+I.trash+'</button>'
-           : '<button class="act push" data-act="report" data-id="'+p.id+'" title="Report">'+I.flag+'</button>')
+    +'<button class="act push" data-act="share" data-id="'+p.id+'" title="Copy link">'+I.share+'</button>'
+    +(mine ? '<button class="act" data-act="edit" data-id="'+p.id+'" title="Edit">'+I.edit+'</button><button class="act del" data-act="del" data-id="'+p.id+'" title="Delete">'+I.trash+'</button>'
+           : '<button class="act" data-act="report" data-id="'+p.id+'" title="Report">'+I.flag+'</button>')
     +'</div>'
     +'<div class="thread'+(open?' open':'')+'" id="th_'+p.id+'">'+repHtml
     +'<div class="rform"><input type="text" maxlength="'+MAX_REPLY+'" placeholder="'+(signedIn()?'Post your reply':'Sign in to reply')+'" id="ri_'+p.id+'" data-id="'+p.id+'"><button data-act="reply" data-id="'+p.id+'">Reply</button></div>'
@@ -580,25 +701,30 @@ function postHtml(p){
 }
 function draw(keepFocus){
   const feed = document.getElementById('feed');
-  if(keepFocus){ const a = document.activeElement; if(a && a.tagName === 'INPUT' && a.id.indexOf('ri_') === 0) return; }
+  if(keepFocus){ const a = document.activeElement; if(a && ((a.tagName === 'INPUT' && a.id.indexOf('ri_') === 0) || (a.tagName === 'TEXTAREA' && a.id.indexOf('ed_') === 0))) return; }
+  if(document.getElementById('ed_box')) return;
   const list = visiblePosts();
   let html = pinnedHtml() + debatesHtml();
   if(!list.length){
-    if(tab === 'following' && !groupId) html += '<div class="empty"><b>'+(following.length ? 'Nothing from people you follow yet' : 'You are not following anyone yet')+'</b>Tap a name on any post, then Follow, to fill this tab with people you want to hear from.</div>';
+    if(singlePost) html += '<div class="empty"><b>That post is gone</b>It may have been deleted or hidden.</div>';
+    else if(tab === 'watch' && !groupId) html += '<div class="empty"><b>No posts about your tickers yet</b>Be the first to post a take on one of them, or open any $TICKER and tap Watch to change the list.</div>';
+    else if(tab === 'following' && !groupId) html += '<div class="empty"><b>'+(following.length ? 'Nothing from people you follow yet' : 'You are not following anyone yet')+'</b>Tap a name on any post, then Follow, to fill this tab with people you want to hear from.</div>';
     else html += '<div class="empty"><b>'+(tickerFilter||sentFilter ? 'Nothing here yet' : 'No posts yet')+'</b>'+(tickerFilter ? 'Be the first to post a take on $'+tickerFilter+'.' : 'Be the first to post a take.')+'</div>';
-  } else html += list.map(postHtml).join('');
+  } else html += list.map(postHtml).join('') + (feedMore ? '<div class="more"><button class="btn2" onclick="loadFeed(true)">Load more</button></div>' : '');
   feed.innerHTML = html;
+  if(typeof paintTickerSent === 'function') paintTickerSent();
   renderTrending();
   renderChip();
   renderRail();
 }
 function renderTrending(){
   const cutoff = Date.now() - 3*86400000, tally = {};
-  posts.forEach(function(p){ if(new Date(p.created_at).getTime() < cutoff) return; (p.tickers||[]).forEach(function(t){ tally[t] = (tally[t]||0) + 1 + (likesBy[p.id]||[]).length*0.5; }); });
+  const src = trendBase.length ? trendBase : posts;
+  src.forEach(function(p){ if(new Date(p.created_at).getTime() < cutoff) return; (p.tickers||[]).forEach(function(t){ tally[t] = (tally[t]||0) + 1 + (likesBy[p.id]||[]).length*0.5; }); });
   const top = Object.keys(tally).sort(function(a,b){ return tally[b]-tally[a]; }).slice(0,6);
   document.getElementById('trending').innerHTML = top.length
     ? top.map(function(t,i){
-        const n = posts.filter(function(p){ return (p.tickers||[]).indexOf(t) >= 0; }).length;
+        const n = src.filter(function(p){ return (p.tickers||[]).indexOf(t) >= 0; }).length;
         const q = quoteCache[t], c = q && q.regularMarketChangePercent;
         return '<button class="trend" data-t="'+t+'"><small>'+(i+1)+' · Trending</small><b>$'+t+'</b>'+(c!=null?' <span class="'+(c>=0?'up':'dn')+'" style="font:600 12px var(--sp-font-mono,monospace)">'+(c>=0?'+':'')+c.toFixed(2)+'%</span>':'')+'<small>'+n+' post'+(n===1?'':'s')+'</small></button>';
       }).join('')
@@ -646,6 +772,7 @@ function dbError(res){
     const m = res.message || res.error || '';
     if(/Slow down/i.test(m)) return m.replace(/^.*Slow down/, 'Slow down');
     if(/reserved/i.test(m)) return 'That display name is reserved. Change it in your account.';
+    if(/restricted/i.test(m)) return 'Your account is restricted from posting.';
     return 'Could not save. Try again.';
   }
   return null;
@@ -712,13 +839,16 @@ async function reportPost(id){
 /* ---------- navigation ---------- */
 function setTab(t){
   if(t === 'following' && !signedIn()){ openSignin(); return; }
-  const was = tab; tab = t;
-  if(was === 'following' || t === 'following'){ loadSocial().then(loadFeed); } else draw();
+  const was = tab; tab = t; singlePost = null;
+  if(was === 'following' || t === 'following'){ loadSocial().then(loadFeed); }
+  else if(was === 'watch' || t === 'watch'){ loadFeed(); }
+  else draw();
+  if(typeof updateFeedHead === 'function') updateFeedHead();
 }
-function setSent(s){ sentFilter = (sentFilter === s) ? null : s; tickerFilter = null; tab = 'new'; draw(); window.scrollTo({top:0,behavior:'smooth'}); }
-function setTicker(t){ tickerFilter = t; sentFilter = null; tab = 'new'; draw(); window.scrollTo({top:0,behavior:'smooth'}); }
-function clearFilter(){ tickerFilter = null; sentFilter = null; draw(); }
-function goHome(){ tickerFilter = null; sentFilter = null; tab = 'new'; leaveGroup_(); setView('feed'); loadFeed(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setSent(s){ setView('feed'); sentFilter = (sentFilter === s) ? null : s; tickerFilter = null; singlePost = null; tab = 'new'; loadFeed(); if(typeof updateFeedHead === 'function') updateFeedHead(); window.scrollTo({top:0,behavior:'smooth'}); }
+function setTicker(t){ setView('feed'); tickerFilter = t; sentFilter = null; singlePost = null; tab = 'new'; loadFeed(); if(typeof updateFeedHead === 'function') updateFeedHead(); window.scrollTo({top:0,behavior:'smooth'}); try{ history.replaceState(null, '', location.pathname+'#t='+t); }catch(e){} }
+function clearFilter(){ tickerFilter = null; sentFilter = null; singlePost = null; loadFeed(); if(typeof updateFeedHead === 'function') updateFeedHead(); try{ history.replaceState(null, '', location.pathname); }catch(e){} }
+function goHome(){ tickerFilter = null; sentFilter = null; singlePost = null; tab = 'new'; leaveGroup_(); setView('feed'); loadFeed(); if(typeof updateFeedHead === 'function') updateFeedHead(); window.scrollTo({top:0,behavior:'smooth'}); }
 function focusComposer(){
   if(!signedIn()){ openSignin(); return; }
   window.scrollTo({top:0,behavior:'smooth'}); const ta = document.getElementById('cText'); if(ta) setTimeout(function(){ ta.focus(); }, 250);
@@ -728,6 +858,8 @@ document.addEventListener('click', function(e){
   const t = e.target.closest('[data-t]'); if(t && !t.closest('.composer')){ e.preventDefault(); setTicker(t.getAttribute('data-t')); return; }
   const db = e.target.closest('[data-debate]');
   if(db){ takeDebate(+db.getAttribute('data-debate'), db.getAttribute('data-s')); return; }
+  const mnEl = e.target.closest('[data-mn]');
+  if(mnEl){ openSearchView(mnEl.getAttribute('data-mn')); return; }
   const dmEl = e.target.closest('[data-dm]');
   if(dmEl){ if(dmEl.tagName === 'BUTTON') startDm(dmEl.getAttribute('data-dm'), dmEl.getAttribute('data-n')); else openProfile(dmEl.getAttribute('data-dm'), dmEl.getAttribute('data-n')); return; }
   const a = e.target.closest('[data-act]'); if(!a) return;
@@ -738,6 +870,10 @@ document.addEventListener('click', function(e){
   else if(act === 'del') deletePost(id);
   else if(act === 'rdel') deleteReply(id, a.getAttribute('data-p'));
   else if(act === 'report') reportPost(id);
+  else if(act === 'share') sharePost(id);
+  else if(act === 'edit') editPost(id);
+  else if(act === 'saveedit') saveEdit(id);
+  else if(act === 'canceledit') cancelEdit();
 });
 document.addEventListener('keydown', function(e){
   if(e.key === 'Enter' && e.target && e.target.id && e.target.id.indexOf('ri_') === 0){ e.preventDefault(); sendReply(e.target.getAttribute('data-id')); }
@@ -750,20 +886,21 @@ function renderRail(){
   set('railHome', feedV && !groupId && !sentFilter && tab === 'new' && !tickerFilter);
   set('railTop', feedV && !groupId && tab === 'top');
   set('railBull', feedV && sentFilter === 'bull'); set('railBear', feedV && sentFilter === 'bear');
+  set('railNotifs', view === 'notifs'); set('railLeaders', view === 'leaders'); set('tbLeaders', view === 'leaders'); set('railAdmin', view === 'admin');
   set('railGroups', view === 'groups' || !!groupId); set('railMsgs', view === 'messages'); set('railFriends', view === 'friends'); set('tbFriends', view === 'friends');
   set('tbHome', feedV && !groupId); set('tbGroups', view === 'groups' || !!groupId); set('tbMsgs', view === 'messages');
   document.getElementById('tabNew').className = 'tab' + (tab === 'new' ? ' on' : '');
   document.getElementById('tabFollow').className = 'tab' + (tab === 'following' ? ' on' : '');
   document.getElementById('tabTop').className = 'tab' + (tab === 'top' ? ' on' : '');
+  const tw = document.getElementById('tabWatch'); if(tw){ tw.style.display = getWatch().length ? '' : 'none'; tw.className = 'tab' + (tab === 'watch' ? ' on' : ''); }
 }
+const VIEW_EL = { feed:'feedWrap', groups:'groupsView', messages:'msgView', friends:'friendsView', notifs:'notifView', leaders:'leadersView', search:'searchView', admin:'adminView' };
+const VIEW_TITLE = { groups:'Groups', messages:'Messages', friends:'Friends', notifs:'Alerts', leaders:'Leaderboard', search:'Search', admin:'Moderation' };
 function setView(v){
   view = v;
-  document.getElementById('feedWrap').style.display = v === 'feed' ? '' : 'none';
-  document.getElementById('groupsView').style.display = v === 'groups' ? '' : 'none';
-  document.getElementById('msgView').style.display = v === 'messages' ? '' : 'none';
-  document.getElementById('friendsView').style.display = v === 'friends' ? '' : 'none';
+  Object.keys(VIEW_EL).forEach(function(k){ const e = document.getElementById(VIEW_EL[k]); if(e) e.style.display = (k === v) ? '' : 'none'; });
   document.getElementById('tabsBar').style.display = v === 'feed' ? '' : 'none';
-  document.getElementById('feedTitle').textContent = v === 'groups' ? 'Groups' : v === 'messages' ? 'Messages' : v === 'friends' ? 'Friends' : (curGroup ? curGroup.name : 'Cockpit');
+  document.getElementById('feedTitle').textContent = VIEW_TITLE[v] || (curGroup ? curGroup.name : 'Cockpit');
   if(v !== 'messages') peer = null;
   clearInterval(msgTimer); if(v === 'messages') msgTimer = setInterval(pollMsgs, 6000);
   renderRail();
@@ -1070,7 +1207,7 @@ function renderFriendsView(){
   const reqs = followers.filter(function(f){ return fids.indexOf(f.follower_id) < 0; });
   const friends = following.filter(function(f){ return followsMe(f.followee_id); });
   const onlyFollowing = following.filter(function(f){ return !followsMe(f.followee_id); });
-  let h = '<h2>Friends</h2><div class="lead">Follow someone and when they follow you back, you are friends. Friends can message you and invite you to groups. Tap any name on a post to follow.</div>';
+  let h = '<h2>Friends</h2><div class="lead">Follow someone and when they follow you back, you are friends. Friends can message you and invite you to groups. Tap any name on a post to follow.</div><div class="row-btns"><button class="btn2 sm g" onclick="inviteFriends()">Copy invite link</button></div>';
   if(invites.length){
     h += '<div class="sec">Group invites</div>' + invites.map(function(i){
       return '<div class="frow"><div class="fn">'+escapeHtml(i.group_name)+'<small>Invited by '+escapeHtml(i.inviter_name)+'</small></div><div class="fb"><button class="btn2 sm g" onclick="acceptInvite(\''+i.id+'\')">Join</button><button class="btn2 sm" onclick="declineInvite(\''+i.id+'\')">Decline</button></div></div>';
@@ -1119,6 +1256,7 @@ function setSiMode(m){
 function doSiSubmit(){ return siMode === 'up' ? doSignup() : doSignin(); }
 function afterAuth(){
   updateAuthUI(); renderComposer();
+  if(typeof afterAuthV2 === 'function') setTimeout(afterAuthV2, 0);
   if(!signedIn()){ dms = []; blocks = []; myGroups = []; following = []; followers = []; invites = []; updateBadge(); if(tab === 'following') tab = 'new'; if(view !== 'feed' || groupId){ goHome(); return; } }
   if(view === 'feed') loadFeed(); else if(view === 'groups') openGroupsView(); else if(view === 'messages') openMessagesView(); else if(view === 'friends') openFriendsView();
   if(signedIn()){ loadInbox(); loadSocial(); }
@@ -1187,8 +1325,8 @@ updateAuthUI(); renderComposer(); loadFeed();
   else if(h.indexOf('#g=') === 0){ const id = h.slice(3); loadGroups().then(function(){ if(myGroups.some(function(g){ return g.id === id; })) openGroup(id); }); }
 })();
 setInterval(function(){ if(signedIn() && document.visibilityState === 'visible'){ loadInbox(); loadSocial(); } }, 45000);
-setInterval(function(){ if(document.visibilityState === 'visible' && !document.activeElement.matches('input,textarea')) loadFeed(); }, 60000);
 </script>
+<script src="/cockpit-v2.js"></script>
 <script src="/nav-fix.js"></script>
 </body>
 </html>
