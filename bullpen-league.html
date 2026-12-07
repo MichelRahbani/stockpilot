@@ -257,7 +257,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
   <!-- SEASON STANDINGS TAB -->
   <div id="seasonStandingsBar" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin-bottom:20px">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-      <div style="font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:16px;letter-spacing:1px">Season Points</div>
+      <div id="standingsTitle" style="font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:16px;letter-spacing:1px">Season Points</div>
       <div style="position:relative;display:inline-block" id="ptsInfoWrap">
         <div style="width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);cursor:pointer;font-weight:700" onmouseenter="document.getElementById('ptsTooltip').style.display='block'" onmouseleave="document.getElementById('ptsTooltip').style.display='none'" onclick="document.getElementById('ptsTooltip').style.display=document.getElementById('ptsTooltip').style.display==='none'?'block':'none'">?</div>
         <div id="ptsTooltip" style="display:none;position:absolute;left:24px;top:-8px;background:#1a1f2e;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:12px 14px;width:220px;z-index:100;font-size:12px;color:var(--text);line-height:1.6">
@@ -279,6 +279,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 
   <div class="grid">
     <div class="col">
+      <!-- HEAD-TO-HEAD MATCHUPS (only shown for head-to-head leagues) -->
+      <div class="card" id="h2hCard" style="display:none">
+        <div class="card-head">
+          <div class="card-title" id="h2hTitle">Matchups</div>
+        </div>
+        <div id="h2hBody"></div>
+      </div>
+
       <!-- LEADERBOARD -->
       <div class="card">
         <div class="card-head">
@@ -687,7 +695,7 @@ async function loadData(){
     league=leagues[0];
     if(!league){showToast('League not found','err');return;}
     document.getElementById('leagueName').textContent='🏟️ '+league.name;
-    document.getElementById('leagueInfo').textContent=`${league.season === 0 ? 'Custom Season' : 'Season ' + league.season} · ${league.format==='fpl'?'FPL Style':'NFL Draft'} · Up to ${league.max_players} players${league.format==='nfl'?' · Max '+maxOwners()+' owner'+(maxOwners()===1?'':'s')+' per stock':''}`;
+    document.getElementById('leagueInfo').textContent=`${league.season === 0 ? 'Custom Season' : 'Season ' + league.season} · ${league.format==='fpl'?'FPL Style':'NFL Draft'} · Up to ${league.max_players} players${league.format==='nfl'?' · Max '+maxOwners()+' owner'+(maxOwners()===1?'':'s')+' per stock':''}${isH2H()?' · Head-to-Head':''}`;
     document.getElementById('statWeek').textContent='W'+(league.current_week||1);
     updateCountdown();
     if(league.format === 'fpl') fetchFplTiers();
@@ -885,6 +893,74 @@ function showWeeklyRecap(){
   localStorage.setItem('bullpen_recap_'+leagueCode, JSON.stringify(recap));
 }
 
+// ── Head-to-head helpers ──
+function isH2H(){ return !!league && league.scoring_mode==='h2h'; }
+function h2hPairs(list, weekNum){
+  // Same round-robin as the server: same order + same week always gives the same matchups
+  const arr=list.slice(); if(arr.length%2) arr.push(null);
+  const n=arr.length; if(n<2) return [];
+  const r=(Math.max(1,weekNum)-1)%(n-1);
+  const rest=arr.slice(1);
+  const rot=r?rest.slice(rest.length-r).concat(rest.slice(0,rest.length-r)):rest;
+  const row=[arr[0]].concat(rot), pairs=[];
+  for(let i=0;i<n/2;i++){ const x=row[i], y=row[n-1-i]; pairs.push(x?[x,y]:[y,x]); } // bye always second
+  return pairs;
+}
+function h2hRecordOf(id){
+  let w=0,l=0,t=0;
+  weeklyRows.forEach(r=>{ if(String(r.member_id)===String(id)&&r.h2h_result){ if(r.h2h_result==='W')w++; else if(r.h2h_result==='L')l++; else t++; } });
+  return {w,l,t};
+}
+function recStr(id){ const r=h2hRecordOf(id); return r.w+'-'+r.l+(r.t?'-'+r.t:''); }
+function fmtPct(v){ v=v||0; return `<span style="color:${v>0?'var(--green)':v<0?'var(--red)':'var(--muted)'}">${v>=0?'+':''}${v.toFixed(2)}</span>`; }
+function renderMatchups(){
+  const card=document.getElementById('h2hCard'); if(!card) return;
+  if(!isH2H()){ card.style.display='none'; return; }
+  card.style.display='block';
+  const wk=league.current_week||1;
+  document.getElementById('h2hTitle').textContent='Week '+wk+' Matchups';
+  const players=members.filter(m=>m.starters&&m.starters.length).sort((a,b)=>String(a.joined_at||'').localeCompare(String(b.joined_at||'')));
+  const body=document.getElementById('h2hBody');
+  const row='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);font-size:13px';
+  let h='';
+  if(players.length<2){
+    h+=`<div style="padding:20px;color:var(--muted);font-size:13px">Matchups start once at least two players have drafted a roster.</div>`;
+  } else {
+    const sc=players.map(m=>m.weekly_score||0).sort((a,b)=>a-b);
+    const median=sc.length%2?sc[(sc.length-1)/2]:(sc[sc.length/2-1]+sc[sc.length/2])/2;
+    const side=(m,lead,right)=>{
+      const me=m.id===myMemberId||m.name===myName;
+      return `<div style="flex:1;display:flex;align-items:center;gap:8px;${right?'justify-content:flex-end;text-align:right;':''}${lead?'font-weight:700;':''}${me?'color:var(--green);':''}">${right?`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`:''}<span>${escapeHtml(m.name)}</span>${right?'':`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`}</div>`;
+    };
+    h2hPairs(players,wk).forEach(([a,b])=>{
+      if(!b){
+        h+=`<div style="${row}">${side(a,(a.weekly_score||0)>=median,false)}<div style="color:var(--muted);font-size:11px;text-align:right">BYE: judged against the league median (${median>=0?'+':''}${median.toFixed(2)})</div></div>`;
+        return;
+      }
+      const sa=a.weekly_score||0, sb=b.weekly_score||0;
+      h+=`<div style="${row}">${side(a,sa>sb,false)}<div style="color:var(--muted);font-size:11px;letter-spacing:1px">VS</div>${side(b,sb>sa,true)}</div>`;
+    });
+    h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. The better weekly score at the end of the week wins the matchup.</div>`;
+  }
+  // Last completed week
+  const done=weeklyRows.filter(r=>r.h2h_result);
+  if(done.length){
+    const last=Math.max(...done.map(r=>r.week_number));
+    const rows=done.filter(r=>r.week_number===last);
+    h+=`<div style="padding:12px 20px 6px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase">Week ${last} results</div>`;
+    rows.forEach(r=>{
+      const nm=(members.find(m=>String(m.id)===String(r.member_id))||{}).name||r.member_name;
+      if(r.opponent_name==='BYE'){
+        h+=`<div style="padding:8px 20px;font-size:13px;border-bottom:1px solid var(--border)">${escapeHtml(nm)} <span style="color:var(--muted)">had a bye</span> (${r.h2h_result==='W'?'win':'loss'})</div>`;
+      } else if(r.h2h_result==='W' || (r.h2h_result==='T' && String(r.member_id)<String(r.opponent_id))){
+        const verb=r.h2h_result==='W'?'def.':'tied';
+        h+=`<div style="padding:8px 20px;font-size:13px;border-bottom:1px solid var(--border)"><strong>${escapeHtml(nm)}</strong> ${fmtPct(r.score)} <span style="color:var(--muted)">${verb}</span> ${escapeHtml(r.opponent_name||'')} ${fmtPct(r.opponent_score)}</div>`;
+      }
+    });
+  }
+  body.innerHTML=h;
+}
+
 function renderSeasonStandings(){
   const bar = document.getElementById('seasonStandingsBar');
   const list = document.getElementById('seasonStandingsList');
@@ -892,9 +968,15 @@ function renderSeasonStandings(){
   const hasPoints = sorted.some(m=>(m.season_points||0)>0);
   if(!hasPoints){bar.style.display='none';return;}
   bar.style.display='block';
+  const h2h=isH2H();
+  const stTitle=document.getElementById('standingsTitle'); if(stTitle) stTitle.textContent=h2h?'Standings (W-L)':'Season Points';
+  if(h2h){
+    const tip=document.getElementById('ptsTooltip');
+    if(tip) tip.innerHTML='<div style="font-weight:700;margin-bottom:6px;color:var(--gold)">How head-to-head works</div><div>Each week you are paired with one other player. The better weekly score wins. Standings are by win-loss record.</div><div style="margin-top:8px;color:var(--muted)">Win = 2 pts, tie = 1, loss = 0. If a week has an odd number of players, one player gets a bye and is judged against the league median.</div>';
+  }
   // Update points breakdown tooltip
   const breakdown = document.getElementById('ptsBreakdown');
-  if(breakdown){
+  if(breakdown && !isH2H()){
     const n = members.length;
     breakdown.innerHTML = sorted.map((_,i)=>`<div>${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)} place → ${n-i} pt${n-i!==1?'s':''}</div>`).join('');
   }
@@ -904,7 +986,7 @@ function renderSeasonStandings(){
     return `<div style="display:flex;align-items:center;gap:6px;background:${isMe?'rgba(0,230,118,0.08)':'rgba(255,255,255,0.03)'};border:1px solid ${isMe?'rgba(0,230,118,0.2)':'var(--border)'};border-radius:4px;padding:8px 12px">
       <div style="width:22px;height:22px;border-radius:5px;background:${colors[i%colors.length]};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#000">${m.name.charAt(0)}</div>
       <div style="font-size:13px;font-weight:500">${escapeHtml(m.name)}</div>
-      <div style="font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:18px;color:var(--gold);margin-left:4px">${m.season_points||0}pts</div>
+      <div style="font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:18px;color:var(--gold);margin-left:4px">${h2h?recStr(m.id):(m.season_points||0)+'pts'}</div>
     </div>`;
   }).join('');
 }
@@ -922,6 +1004,7 @@ async function loadWeeklyHistory(){
     weeklyRows=await sbGet('bullpen_weekly_scores',`league_code=eq.${leagueCode}&order=week_number.asc`)||[];
   }catch(e){weeklyRows=[];}
   renderWeeklyHistory();
+  if(isH2H()){ renderSeasonStandings(); renderLeaderboard(); }
 }
 function toggleWeeklyMode(){
   weeklyMode=weeklyMode==='return'?'points':'return';
@@ -954,20 +1037,23 @@ function renderWeeklyHistory(){
   const pm=weeklyMode==='points';
   const fmt=r=>{
     if(!r) return '<span style="color:var(--muted)">-</span>';
-    if(pm) return String(r.season_points||0);
+    if(pm) return isH2H()?(r.h2h_result||'-'):String(r.season_points||0);
     const v=r.score||0;
     return `<span style="color:${v>0?'var(--green)':v<0?'var(--red)':'var(--muted)'}">${v>=0?'+':''}${v.toFixed(2)}%</span>`;
   };
   const th='padding:8px 10px;text-align:right;font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--border)';
   const td='padding:8px 10px;text-align:right;font-family:var(--sp-font-mono);font-size:12px;white-space:nowrap;border-bottom:1px solid var(--border)';
-  let h=`<table style="border-collapse:collapse;width:100%;min-width:max-content"><thead><tr><th style="${th};text-align:left;position:sticky;left:0;background:var(--bg2)">Player</th>${weeks.map(w=>`<th style="${th}">Wk ${w}</th>`).join('')}<th style="${th};color:var(--gold)">${pm?'Season pts':'Total pts'}</th><th style="${th}">Wks in</th><th style="${th};color:var(--gold)">Avg pts/wk</th></tr></thead><tbody>`;
+  let h=`<table style="border-collapse:collapse;width:100%;min-width:max-content"><thead><tr><th style="${th};text-align:left;position:sticky;left:0;background:var(--bg2)">Player</th>${weeks.map(w=>`<th style="${th}">Wk ${w}</th>`).join('')}${isH2H()?`<th style="${th};color:var(--gold)">Record</th>`:`<th style="${th};color:var(--gold)">${pm?'Season pts':'Total pts'}</th><th style="${th}">Wks in</th><th style="${th};color:var(--gold)">Avg pts/wk</th>`}</tr></thead><tbody>`;
   people.forEach(p=>{
     const isMe=p.id===myMemberId||p.name===myName;
-    h+=`<tr><td style="${td};text-align:left;font-family:inherit;font-size:13px;position:sticky;left:0;background:var(--bg2);${isMe?'color:var(--green);':''}">${escapeHtmlLeague(p.name)}</td>${weeks.map(w=>`<td style="${td}">${fmt(p.w[w])}</td>`).join('')}<td style="${td};color:var(--gold);font-weight:700">${p.pts}</td><td style="${td}">${p.played}</td><td style="${td};color:var(--gold);font-weight:700">${p.avg.toFixed(1)}</td></tr>`;
+    h+=`<tr><td style="${td};text-align:left;font-family:inherit;font-size:13px;position:sticky;left:0;background:var(--bg2);${isMe?'color:var(--green);':''}">${escapeHtmlLeague(p.name)}</td>${weeks.map(w=>`<td style="${td}">${fmt(p.w[w])}</td>`).join('')}${isH2H()?`<td style="${td};color:var(--gold);font-weight:700">${recStr(p.id)}</td>`:`<td style="${td};color:var(--gold);font-weight:700">${p.pts}</td><td style="${td}">${p.played}</td><td style="${td};color:var(--gold);font-weight:700">${p.avg.toFixed(1)}</td>`}</tr>`;
   });
   h+='</tbody></table>';
   document.getElementById('weeklyHistory').innerHTML=h;
-  document.getElementById('weeklyHistoryNote').textContent=pm
+  const sortBtn=document.getElementById('whSortBtn'); if(sortBtn) sortBtn.style.display=isH2H()?'none':'';
+  document.getElementById('weeklyHistoryNote').textContent=isH2H()
+    ?(pm?'W = win, L = loss, T = tie for that week\'s matchup. Tap "Show returns" to see weekly returns.':'Each cell is that player\'s weekly score. The higher score in each matchup wins. Tap "Show points" to see W/L instead.')
+    :pm
     ?'League points earned each week. The best return of the week gets the most points, the worst gets 1. "Avg pts/wk" is total points divided by the weeks that player was in the league, so late joiners are compared fairly.'
     :'Each cell is that player\'s return for the week. Tap "Show points" to see league points instead.';
 }
@@ -975,11 +1061,11 @@ function exportWeeklyCsv(){
   if(!weeklyRows.length){ showToast('No weekly history yet','err'); return; }
   const wk=weeklyTable(), info={};
   wk.people.forEach(p=>{ info[p.id]={played:p.played,avg:p.avg,pts:p.pts}; });
-  const rows=[['Week','Week Start','Week End','Player','Return %','League Points','Player Total Points','Weeks In League','Avg Points Per Week']];
+  const rows=[['Week','Week Start','Week End','Player','Return %','League Points','Player Total Points','Weeks In League','Avg Points Per Week','Opponent','Result']];
   [...weeklyRows].sort((a,b)=>a.week_number-b.week_number||(b.season_points||0)-(a.season_points||0)).forEach(r=>{
     const nm=(members.find(m=>m.id===r.member_id)||{}).name||r.member_name;
     const pi=info[r.member_id]||{};
-    rows.push([r.week_number,r.week_start||'',r.week_end||'',nm,(r.score||0).toFixed(2),r.season_points||0,pi.pts??'',pi.played??'',pi.avg!=null?pi.avg.toFixed(2):'']);
+    rows.push([r.week_number,r.week_start||'',r.week_end||'',nm,(r.score||0).toFixed(2),r.season_points||0,pi.pts??'',pi.played??'',pi.avg!=null?pi.avg.toFixed(2):'',r.opponent_name||'',r.h2h_result||'']);
   });
   const csv=rows.map(row=>row.map(csvEscape).join(',')).join('\r\n');
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
@@ -995,6 +1081,7 @@ function exportWeeklyCsv(){
 function renderLeaderboard(){
   const el=document.getElementById('leaderboard');
   if(!window._whLoaded&&typeof leagueCode!=='undefined'&&leagueCode){window._whLoaded=1;loadWeeklyHistory();}
+  renderMatchups();
   if(!members.length){el.innerHTML='<div style="padding:32px;text-align:center;color:var(--muted)">No members yet. Share the code!</div>';return;}
   el.innerHTML=members.map((m,i)=>{
     const isMe=m.id===myMemberId||m.name===myName;
@@ -1003,12 +1090,12 @@ function renderLeaderboard(){
     const weekScore = m.weekly_score||0;
     const sc=weekScore>0?'score-up':weekScore<0?'score-down':'score-zero';
     const ss=(weekScore>=0?'+':'')+weekScore.toFixed(2)+' pts this week';
-    const seasonPts = m.season_points||0;
+    const seasonPts = isH2H()?recStr(m.id):(m.season_points||0);
     const picks=[...(m.starters||[])].slice(0,3).join(' · ')||'No picks yet';
     return `<div class="lb-row${isMe?' me':''}" onclick="previewMember('${m.id}')">
       <div class="lb-rank ${rankClass}">${rankIcon}</div>
       <div><div class="lb-name">${escapeHtml(m.name)}${isMe?' <span style="font-size:10px;color:var(--green)">(you)</span>':''}</div><div class="lb-picks">${picks}</div></div>
-      <div style="text-align:right"><div class="lb-score ${sc}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" onclick="event.stopPropagation();showScoreBreakdown('${m.id}')" title="See how this score was calculated">${ss} <span style="opacity:0.6;font-size:11px">ⓘ</span></div><div style="font-size:10px;color:var(--gold);font-family:var(--sp-font-mono)">${seasonPts}pts</div></div>
+      <div style="text-align:right"><div class="lb-score ${sc}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" onclick="event.stopPropagation();showScoreBreakdown('${m.id}')" title="See how this score was calculated">${ss} <span style="opacity:0.6;font-size:11px">ⓘ</span></div><div style="font-size:10px;color:var(--gold);font-family:var(--sp-font-mono)">${isH2H()?seasonPts:seasonPts+'pts'}</div></div>
     </div>`;
   }).join('');
 }

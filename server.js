@@ -46,6 +46,23 @@ const STATIC_MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
+
+// Round-robin pairings for Bullpen head-to-head leagues (circle method).
+// Same list order + same week number always gives the same matchups.
+function h2hPairs(list, weekNum) {
+  const arr = list.slice();
+  if (arr.length % 2) arr.push(null); // null = bye
+  const n = arr.length;
+  if (n < 2) return [];
+  const r = (Math.max(1, weekNum) - 1) % (n - 1);
+  const rest = arr.slice(1);
+  const rot = r ? rest.slice(rest.length - r).concat(rest.slice(0, rest.length - r)) : rest;
+  const row = [arr[0]].concat(rot);
+  const pairs = [];
+  for (let i = 0; i < n / 2; i++) { const x = row[i], y = row[n - 1 - i]; pairs.push(x ? [x, y] : [y, x]); } // bye always second
+  return pairs;
+}
+
 const send = (res, status, body, contentType = "application/json") => {
   res.writeHead(status, {
     "Access-Control-Allow-Origin": "*",
@@ -1282,9 +1299,30 @@ const server = http.createServer(async (req, res) => {
           const weekNum = league.current_week || 1;
           const n = ranked.length;
 
+          // Head-to-head leagues: pair players, compare weekly scores. Win = 2, tie = 1, loss = 0
+          // season points so the existing standings keep working. A bye is judged against the
+          // league median score for the week.
+          const isH2H = league.scoring_mode === "h2h";
+          const h2hInfo = {};
+          if (isH2H) {
+            const sc = players.map(x => x._weekScore || 0).sort((a, b) => a - b);
+            const median = sc.length % 2 ? sc[(sc.length - 1) / 2] : (sc[sc.length / 2 - 1] + sc[sc.length / 2]) / 2;
+            h2hPairs(players, weekNum).forEach(([a, b]) => {
+              const sa = a._weekScore || 0;
+              if (!b) {
+                h2hInfo[a.id] = { opp_id: null, opp_name: "BYE", opp_score: median, result: sa >= median ? "W" : "L" };
+                return;
+              }
+              const sb = b._weekScore || 0;
+              h2hInfo[a.id] = { opp_id: String(b.id), opp_name: b.name, opp_score: sb, result: sa > sb ? "W" : sa < sb ? "L" : "T" };
+              h2hInfo[b.id] = { opp_id: String(a.id), opp_name: a.name, opp_score: sa, result: sb > sa ? "W" : sb < sa ? "L" : "T" };
+            });
+          }
+
           for (let i = 0; i < ranked.length; i++) {
             const m = ranked[i];
-            const pts = n - i;
+            const hi = h2hInfo[m.id];
+            const pts = isH2H ? (hi ? (hi.result === "W" ? 2 : hi.result === "T" ? 1 : 0) : 0) : n - i;
             const newSeasonPts = (m.season_points || 0) + pts;
 
             const newBaseline = {};
@@ -1296,7 +1334,8 @@ const server = http.createServer(async (req, res) => {
               body: JSON.stringify({
                 league_code: league.code, member_id: m.id, member_name: m.name,
                 week_number: weekNum, week_start: league.week_start_date, week_end: today,
-                score: m._weekScore || 0, season_points: pts
+                score: m._weekScore || 0, season_points: pts,
+                ...(isH2H && hi ? { opponent_id: hi.opp_id, opponent_name: hi.opp_name, opponent_score: hi.opp_score, h2h_result: hi.result } : {})
               })
             });
 

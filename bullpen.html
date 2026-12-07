@@ -740,7 +740,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
       <p style="margin-bottom:16px">Every mode trades real stocks at real live prices with virtual money, nothing here ever touches real funds. Depending on the mode, students can also short sell, trade options, and earn real dividend payouts, all using real market data, not simulated numbers. Every stock shows its real industry right on the screen, similar to a position tag in fantasy sports.</p>
 
       <p style="font-weight:700;margin-bottom:6px">Understanding the scoring</p>
-      <p style="margin-bottom:0">League specifically uses a skill-adjusted scoring system, see the "New: Scoring Now Rewards Real Skill" section above for the full breakdown. The other modes rank directly by portfolio return.</p>
+      <p style="margin-bottom:0">League specifically uses a skill-adjusted scoring system, see the "New: Scoring Now Rewards Real Skill" section above for the full breakdown. The other modes rank directly by portfolio return. When creating a League you can also choose <strong>Head-to-Head</strong> scoring: each week you are paired against one other player, the better weekly score wins, and standings are by win-loss record.</p>
 
     </div>
   </details>
@@ -961,6 +961,19 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
           </div>
         </div>
       </div>
+      <div class="form-group">
+        <label class="form-label">Scoring</label>
+        <div class="format-picker">
+          <div class="format-opt selected" id="pointsScoringOpt" onclick="selectScoring('points')">
+            <div class="format-opt-title">Points (default)</div>
+            <div class="format-opt-desc">Everyone is ranked each week and earns points by rank</div>
+          </div>
+          <div class="format-opt" id="h2hScoringOpt" onclick="selectScoring('h2h')">
+            <div class="format-opt-title">Head-to-Head</div>
+            <div class="format-opt-desc">Face one player each week. Win-loss record decides the standings</div>
+          </div>
+        </div>
+      </div>
       <div class="form-row">
         <div class="form-group" style="margin:0">
           <label class="form-label">Max Players</label>
@@ -1072,6 +1085,13 @@ function selectLeagueType(type) {
   selectedLeagueType = type;
   document.getElementById('clubTypeOpt').classList.toggle('selected', type === 'club');
   document.getElementById('classroomTypeOpt').classList.toggle('selected', type === 'classroom');
+}
+
+let selectedScoring = 'points';
+function selectScoring(mode) {
+  selectedScoring = mode;
+  document.getElementById('pointsScoringOpt').classList.toggle('selected', mode === 'points');
+  document.getElementById('h2hScoringOpt').classList.toggle('selected', mode === 'h2h');
 }
 
 // ── Modals ──
@@ -1260,7 +1280,7 @@ async function createLeague() {
 
   try {
     // Create league in Supabase
-    await sbPost('bullpen_leagues', { code: currentCode, name, format: selectedFormat, league_type: selectedLeagueType, max_players: parseInt(document.getElementById('maxPlayers').value), season: seasonNum, season_start: seasonStart, season_end: seasonEnd, commissioner_name: manager, current_week: 1, week_start_date: new Date().toISOString().split('T')[0] });
+    await sbPost('bullpen_leagues', { code: currentCode, name, format: selectedFormat, league_type: selectedLeagueType, max_players: parseInt(document.getElementById('maxPlayers').value), season: seasonNum, season_start: seasonStart, season_end: seasonEnd, commissioner_name: manager, current_week: 1, week_start_date: new Date().toISOString().split('T')[0], ...(selectedScoring === 'h2h' ? { scoring_mode: 'h2h' } : {}) });
     // Add creator as first member
     const member = await sbPost('bullpen_members', { league_code: currentCode, name: manager, user_id: uid, starters: [], bench: [], score: 0, trades_left: 2 });
     
