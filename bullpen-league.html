@@ -207,6 +207,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
   </a>
   <div class="nav-right">
     <div class="nav-code" id="navCode" onclick="copyCode()">CODE: ——</div>
+    <button class="btn btn-ghost" onclick="showLeagueRules()">Rules</button>
     <button class="btn btn-ghost" onclick="window.location.href='/bullpen.html'">All Leagues</button>
   </div>
 </nav>
@@ -891,6 +892,60 @@ function showWeeklyRecap(){
   // Mark as shown
   recap.shown=true;
   localStorage.setItem('bullpen_recap_'+leagueCode, JSON.stringify(recap));
+}
+
+// ── League rules ──
+function showLeagueRules(){
+  let modal=document.getElementById('leagueRulesModal');
+  if(!modal){
+    modal=document.createElement('div');
+    modal.id='leagueRulesModal';
+    modal.className='overlay';
+    modal.onclick=e=>{ if(e.target===modal) modal.classList.remove('open'); };
+    modal.innerHTML=`<div class="modal"><div class="mhead"><h2>League Rules</h2><button class="mclose" onclick="document.getElementById('leagueRulesModal').classList.remove('open')">✕</button></div><div class="mbody" id="leagueRulesBody"></div></div>`;
+    document.body.appendChild(modal);
+  }
+  const h2h=isH2H();
+  const sec=(t,items)=>`<div style="margin-bottom:16px"><div style="font-weight:700;color:var(--gold);margin-bottom:6px;font-size:13px;letter-spacing:.5px;text-transform:uppercase">${t}</div><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text)">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  const nfl=league&&league.format==='nfl';
+  let html='';
+  html+=sec('The basics',[
+    nfl?'Draft a roster of real S&amp;P 500 stocks. Each stock can only go to a limited number of managers.':'Build a roster of real S&amp;P 500 stocks using your budget.',
+    'Your starters are the stocks that score for you. Your bench is your backup.',
+    'Each week runs 7 days. At the end of the week scores are locked in, and the next week starts fresh.'
+  ]);
+  html+=sec('How your weekly score works',[
+    'Each starter\'s score is how much it moved since your week began, not just today\'s move.',
+    '<strong>Volatility:</strong> wild stocks count for less and calm stocks count for more, so a lucky swing is worth less than steady picking.',
+    '<strong>Alpha:</strong> bonus points for beating the real S&amp;P 500 that week.',
+    '<strong>Diversification:</strong> a bonus for spreading your starters across different industries, and a penalty for stacking one.',
+    'Only players with a drafted roster are scored.'
+  ]);
+  if(h2h){
+    html+=sec('Head-to-head',[
+      'Each week you are paired against one other player in the league.',
+      'The higher weekly score wins the matchup. Win = 2 points, tie = 1, loss = 0.',
+      'Standings are by win-loss record. Everyone plays everyone before opponents repeat.',
+      'With an odd number of players, one person gets a bye each week. A bye is judged against the league median score, so it is a win only if you would have been at or above the middle.',
+      'Matchups are on the league page all week with live scores.'
+    ]);
+  } else {
+    html+=sec('Points',[
+      'At the end of each week everyone with a roster is ranked by weekly score.',
+      'With n players, 1st place earns n points, 2nd earns n-1, down to 1 point for last.',
+      'Season points add up week after week. "Avg pts/wk" divides your total by the weeks you were in the league, so late joiners are compared fairly.'
+    ]);
+  }
+  html+=sec('Moves',[
+    'You get 2 trades and 2 free agency moves each week. They refill when the week resets.',
+    'Swapping between your starters and your bench is free and unlimited.'
+  ]);
+  html+=sec('Winning the season',[
+    h2h?'The best win-loss record when the season ends wins.':'The most season points when the season ends wins.',
+    'The season dates are set by the commissioner when the league is created.'
+  ]);
+  document.getElementById('leagueRulesBody').innerHTML=html;
+  modal.classList.add('open');
 }
 
 // ── Head-to-head helpers ──
