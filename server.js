@@ -47,6 +47,48 @@ const STATIC_MIME_TYPES = {
 };
 
 
+// Playoff week for a head-to-head league. po = league.playoffs (active). Returns the
+// per-member result info plus the next playoffs state. Ties go to the higher seed.
+// A bracket player who left the league forfeits.
+function resolvePlayoffWeek(po, members) {
+  const byId = {};
+  members.forEach(m => { byId[String(m.id)] = m; });
+  const seeds = (po.seeds || []).map(String);
+  const seedOf = id => seeds.indexOf(String(id));
+  const scoreOf = id => (byId[String(id)] ? (byId[String(id)]._weekScore || 0) : -9999);
+  const nameOf = id => (byId[String(id)] ? byId[String(id)].name : "(left)");
+  const pairs = po.round === 1 ? (po.semis || []) : (po.final ? [po.final] : []);
+  const info = {}, winners = [];
+  pairs.forEach(([a, b]) => {
+    const sa = scoreOf(a), sb = scoreOf(b);
+    const aWins = sa > sb || (sa === sb && seedOf(a) <= seedOf(b));
+    const w = aWins ? a : b;
+    winners.push(w);
+    info[String(a)] = { opp_id: String(b), opp_name: nameOf(b), opp_score: sb, result: aWins ? "W" : "L" };
+    info[String(b)] = { opp_id: String(a), opp_name: nameOf(a), opp_score: sa, result: aWins ? "L" : "W" };
+  });
+  let next;
+  if (po.round === 1 && winners.length === 2) {
+    const fin = winners.slice().sort((x, y) => seedOf(x) - seedOf(y));
+    next = Object.assign({}, po, { round: 2, final: fin });
+  } else {
+    const champ = winners[0];
+    next = Object.assign({}, po, { status: "done", champion_id: String(champ), champion_name: nameOf(champ) });
+  }
+  return { info, next };
+}
+
+// Seeds the playoffs: top 4 by season points, then total weekly score.
+// weeksLeft 2 or more starts with semifinals (1v4, 2v3). weeksLeft 1 goes straight to a top-2 final.
+function seedPlayoffs(players, totals, weeksLeft, startedWeek) {
+  const order = players.slice().sort((a, b) => ((b._newPts || 0) - (a._newPts || 0)) || ((totals[String(b.id)] || 0) - (totals[String(a.id)] || 0)));
+  const top = order.slice(0, 4).map(m => String(m.id));
+  if (weeksLeft >= 2) {
+    return { status: "active", round: 1, seeds: top, semis: [[top[0], top[3]], [top[1], top[2]]], final: null, started_week: startedWeek };
+  }
+  return { status: "active", round: 2, seeds: top.slice(0, 2), semis: null, final: [top[0], top[1]], started_week: startedWeek };
+}
+
 // Round-robin pairings for Bullpen head-to-head leagues (circle method).
 // Same list order + same week number always gives the same matchups.
 function h2hPairs(list, weekNum) {
@@ -1201,6 +1243,10 @@ const server = http.createServer(async (req, res) => {
         const results = [];
 
         for (const league of leagues) {
+          if (league.scoring_mode === "h2h" && league.playoffs && league.playoffs.status === "done") {
+            results.push({ league: league.code, status: "season_over", champion: league.playoffs.champion_name });
+            continue;
+          }
           const weekStart = league.week_start_date ? new Date(league.week_start_date) : now;
           const daysSince = Math.floor((now - weekStart) / 86400000);
           if (daysSince < 7) {
@@ -1304,7 +1350,15 @@ const server = http.createServer(async (req, res) => {
           // league median score for the week.
           const isH2H = league.scoring_mode === "h2h";
           const h2hInfo = {};
-          if (isH2H) {
+          const po = isH2H && league.playoffs && league.playoffs.status === "active" ? league.playoffs : null;
+          let playoffRound = null, nextPlayoffs = null;
+          if (po) {
+            // Playoff week: only the bracket plays. No season points are awarded.
+            playoffRound = po.round;
+            const r = resolvePlayoffWeek(po, members);
+            Object.assign(h2hInfo, r.info);
+            nextPlayoffs = r.next;
+          } else if (isH2H) {
             const sc = players.map(x => x._weekScore || 0).sort((a, b) => a - b);
             const median = sc.length % 2 ? sc[(sc.length - 1) / 2] : (sc[sc.length / 2 - 1] + sc[sc.length / 2]) / 2;
             h2hPairs(players, weekNum).forEach(([a, b]) => {
@@ -1322,8 +1376,9 @@ const server = http.createServer(async (req, res) => {
           for (let i = 0; i < ranked.length; i++) {
             const m = ranked[i];
             const hi = h2hInfo[m.id];
-            const pts = isH2H ? (hi ? (hi.result === "W" ? 2 : hi.result === "T" ? 1 : 0) : 0) : n - i;
+            const pts = isH2H ? (playoffRound ? 0 : (hi ? (hi.result === "W" ? 2 : hi.result === "T" ? 1 : 0) : 0)) : n - i;
             const newSeasonPts = (m.season_points || 0) + pts;
+            m._newPts = newSeasonPts;
 
             const newBaseline = {};
             (m.starters || []).forEach(t => { if (priceMap[t]) newBaseline[t] = priceMap[t]; });
@@ -1335,7 +1390,7 @@ const server = http.createServer(async (req, res) => {
                 league_code: league.code, member_id: m.id, member_name: m.name,
                 week_number: weekNum, week_start: league.week_start_date, week_end: today,
                 score: m._weekScore || 0, season_points: pts,
-                ...(isH2H && hi ? { opponent_id: hi.opp_id, opponent_name: hi.opp_name, opponent_score: hi.opp_score, h2h_result: hi.result } : {})
+                ...(isH2H && hi ? { opponent_id: hi.opp_id, opponent_name: hi.opp_name, opponent_score: hi.opp_score, h2h_result: hi.result, ...(playoffRound ? { playoff_round: playoffRound } : {}) } : {})
               })
             });
 
@@ -1351,6 +1406,31 @@ const server = http.createServer(async (req, res) => {
             headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}`, "Content-Type": "application/json", Prefer: "return=minimal" },
             body: JSON.stringify({ current_week: weekNum + 1, week_start_date: today })
           });
+
+          // Playoffs bookkeeping (separate patch, so a missing column can never block the weekly reset).
+          if (isH2H) {
+            try {
+              let playoffsToSave = nextPlayoffs;
+              if (!po && !league.playoffs && players.length >= 4 && league.season_end && weekNum >= 2) {
+                const weeksLeft = Math.ceil((new Date(league.season_end) - new Date(today)) / (7 * 86400000));
+                if (weeksLeft >= 1 && weeksLeft <= 2) {
+                  const hist = await fetch(`${SUPABASE_URL}/rest/v1/bullpen_weekly_scores?league_code=eq.${league.code}&select=member_id,score,playoff_round`, {
+                    headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
+                  }).then(r => r.json()).catch(() => []);
+                  const totals = {};
+                  (Array.isArray(hist) ? hist : []).forEach(r => { if (!r.playoff_round) totals[String(r.member_id)] = (totals[String(r.member_id)] || 0) + (r.score || 0); });
+                  playoffsToSave = seedPlayoffs(players, totals, weeksLeft, weekNum + 1);
+                }
+              }
+              if (playoffsToSave) {
+                await fetch(`${SUPABASE_URL}/rest/v1/bullpen_leagues?code=eq.${league.code}`, {
+                  method: "PATCH",
+                  headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+                  body: JSON.stringify({ playoffs: playoffsToSave })
+                });
+              }
+            } catch (e) { /* playoffs are best effort */ }
+          }
 
           const winner = ranked[0];
           await fetch(`${SUPABASE_URL}/rest/v1/bullpen_leagues?code=eq.${league.code}`, {

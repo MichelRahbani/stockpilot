@@ -10,3 +10,10 @@ alter table bullpen_weekly_scores
   add column if not exists opponent_name text,
   add column if not exists opponent_score numeric,
   add column if not exists h2h_result text;   -- 'W', 'L', 'T'
+
+-- Playoffs (head-to-head leagues): bracket state lives on the league, and playoff
+-- weekly results are tagged with the round (1 = semifinals, 2 = final).
+alter table bullpen_leagues
+  add column if not exists playoffs jsonb;
+alter table bullpen_weekly_scores
+  add column if not exists playoff_round int;

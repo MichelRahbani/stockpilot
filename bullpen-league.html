@@ -929,6 +929,13 @@ function showLeagueRules(){
       'With an odd number of players, one person gets a bye each week. A bye is judged against the league median score, so it is a win only if you would have been at or above the middle.',
       'Matchups are on the league page all week with live scores.'
     ]);
+    html+=sec('Playoffs',[
+      'Leagues with 4 or more players with rosters end with playoffs. Leagues with fewer skip them, and the best record wins.',
+      'Playoffs are the last 2 weeks of the season. The top 4 by regular-season record make it. Ties in the standings are broken by total weekly score across the season.',
+      'Week 1 of playoffs is the semifinals: #1 plays #4 and #2 plays #3. Higher weekly score wins. A tie goes to the higher seed.',
+      'Week 2 is the final between the two winners. The winner is the season champion.',
+      'Playoff wins do not change your regular-season record. If you are not in the bracket you are done for the season, but you can still follow along.'
+    ]);
   } else {
     html+=sec('Points',[
       'At the end of each week everyone with a roster is ranked by weekly score.',
@@ -941,7 +948,7 @@ function showLeagueRules(){
     'Swapping between your starters and your bench is free and unlimited.'
   ]);
   html+=sec('Winning the season',[
-    h2h?'The best win-loss record when the season ends wins.':'The most season points when the season ends wins.',
+    h2h?'Head-to-head leagues crown the playoff champion. Leagues too small for playoffs go to the best win-loss record.':'The most season points when the season ends wins.',
     'The season dates are set by the commissioner when the league is created.'
   ]);
   document.getElementById('leagueRulesBody').innerHTML=html;
@@ -963,30 +970,54 @@ function h2hPairs(list, weekNum){
 }
 function h2hRecordOf(id){
   let w=0,l=0,t=0;
-  weeklyRows.forEach(r=>{ if(String(r.member_id)===String(id)&&r.h2h_result){ if(r.h2h_result==='W')w++; else if(r.h2h_result==='L')l++; else t++; } });
+  weeklyRows.forEach(r=>{ if(String(r.member_id)===String(id)&&r.h2h_result&&!r.playoff_round){ if(r.h2h_result==='W')w++; else if(r.h2h_result==='L')l++; else t++; } });
   return {w,l,t};
 }
 function recStr(id){ const r=h2hRecordOf(id); return r.w+'-'+r.l+(r.t?'-'+r.t:''); }
 function fmtPct(v){ v=v||0; return `<span style="color:${v>0?'var(--green)':v<0?'var(--red)':'var(--muted)'}">${v>=0?'+':''}${v.toFixed(2)}</span>`; }
+function playoffStartText(){
+  // Estimated start of playoffs for a head-to-head league that hasn't reached them yet
+  if(!league||!league.season_end||!league.week_start_date) return '';
+  const ws=new Date(league.week_start_date), end=new Date(league.season_end);
+  const k=Math.ceil((end-ws)/(7*864e5))-2;
+  if(!(k>=1)) return '';
+  const d=new Date(ws.getTime()+k*7*864e5);
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+}
 function renderMatchups(){
   const card=document.getElementById('h2hCard'); if(!card) return;
   if(!isH2H()){ card.style.display='none'; return; }
   card.style.display='block';
   const wk=league.current_week||1;
-  document.getElementById('h2hTitle').textContent='Week '+wk+' Matchups';
+  const po=league.playoffs&&typeof league.playoffs==='object'?league.playoffs:null;
+  const poActive=!!po&&po.status==='active', poDone=!!po&&po.status==='done';
+  const title=document.getElementById('h2hTitle');
+  title.textContent=poDone?'Playoffs':poActive?(po.round===1?'Playoffs: Semifinals':'Playoffs: Final'):'Week '+wk+' Matchups';
   const players=members.filter(m=>m.starters&&m.starters.length).sort((a,b)=>String(a.joined_at||'').localeCompare(String(b.joined_at||'')));
   const body=document.getElementById('h2hBody');
   const row='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);font-size:13px';
+  const side=(m,lead,right,seed)=>{
+    const me=m.id===myMemberId||m.name===myName;
+    const sd=seed?`<span style="font-size:10px;color:var(--muted)">#${seed}</span>`:'';
+    return `<div style="flex:1;display:flex;align-items:center;gap:8px;${right?'justify-content:flex-end;text-align:right;':''}${lead?'font-weight:700;':''}${me?'color:var(--green);':''}">${right?`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`:''}${right?'':sd}<span>${escapeHtml(m.name)}</span>${right?sd:`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`}</div>`;
+  };
   let h='';
-  if(players.length<2){
+  if(poDone){
+    h+=`<div style="padding:18px 20px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(255,214,0,0.1),rgba(0,230,118,0.06))"><div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--gold);text-transform:uppercase">Champion</div><div style="font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:24px;letter-spacing:1px">🏆 ${escapeHtml(po.champion_name||'')}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">won the playoffs. The season is complete.</div></div>`;
+  } else if(poActive){
+    const seeds=(po.seeds||[]).map(String);
+    const get=id=>members.find(m=>String(m.id)===String(id))||{id,name:'(left)',weekly_score:0};
+    const pairs=po.round===1?(po.semis||[]):(po.final?[po.final]:[]);
+    pairs.forEach(([a,b])=>{
+      const A=get(a),B=get(b),sa=A.weekly_score||0,sb=B.weekly_score||0;
+      h+=`<div style="${row}">${side(A,sa>=sb,false,seeds.indexOf(String(a))+1)}<div style="color:var(--muted);font-size:11px;letter-spacing:1px">VS</div>${side(B,sb>sa,true,seeds.indexOf(String(b))+1)}</div>`;
+    });
+    h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. The winner of each matchup moves on${po.round===1?' to the final':' and is the season champion'}. Ties go to the higher seed. Players not in the bracket are done for the season.</div>`;
+  } else if(players.length<2){
     h+=`<div style="padding:20px;color:var(--muted);font-size:13px">Matchups start once at least two players have drafted a roster.</div>`;
   } else {
     const sc=players.map(m=>m.weekly_score||0).sort((a,b)=>a-b);
     const median=sc.length%2?sc[(sc.length-1)/2]:(sc[sc.length/2-1]+sc[sc.length/2])/2;
-    const side=(m,lead,right)=>{
-      const me=m.id===myMemberId||m.name===myName;
-      return `<div style="flex:1;display:flex;align-items:center;gap:8px;${right?'justify-content:flex-end;text-align:right;':''}${lead?'font-weight:700;':''}${me?'color:var(--green);':''}">${right?`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`:''}<span>${escapeHtml(m.name)}</span>${right?'':`<span style="font-family:var(--sp-font-mono)">${fmtPct(m.weekly_score)}</span>`}</div>`;
-    };
     h2hPairs(players,wk).forEach(([a,b])=>{
       if(!b){
         h+=`<div style="${row}">${side(a,(a.weekly_score||0)>=median,false)}<div style="color:var(--muted);font-size:11px;text-align:right">BYE: judged against the league median (${median>=0?'+':''}${median.toFixed(2)})</div></div>`;
@@ -996,13 +1027,18 @@ function renderMatchups(){
       h+=`<div style="${row}">${side(a,sa>sb,false)}<div style="color:var(--muted);font-size:11px;letter-spacing:1px">VS</div>${side(b,sb>sa,true)}</div>`;
     });
     h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. The better weekly score at the end of the week wins the matchup.</div>`;
+    const when=playoffStartText();
+    if(when&&players.length>=4) h+=`<div style="padding:0 20px 12px;font-size:12px;color:var(--gold)">Playoffs: the top 4 by record start around ${when}.</div>`;
+    else if(when) h+=`<div style="padding:0 20px 12px;font-size:12px;color:var(--muted)">Playoffs need at least 4 players with rosters. Below that, the best record wins the season.</div>`;
   }
   // Last completed week
   const done=weeklyRows.filter(r=>r.h2h_result);
   if(done.length){
     const last=Math.max(...done.map(r=>r.week_number));
     const rows=done.filter(r=>r.week_number===last);
-    h+=`<div style="padding:12px 20px 6px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase">Week ${last} results</div>`;
+    const pr=rows.find(r=>r.playoff_round);
+    const label=pr?(pr.playoff_round===1?'Semifinal results':'Final result'):'Week '+last+' results';
+    h+=`<div style="padding:12px 20px 6px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase">${label}</div>`;
     rows.forEach(r=>{
       const nm=(members.find(m=>String(m.id)===String(r.member_id))||{}).name||r.member_name;
       if(r.opponent_name==='BYE'){
