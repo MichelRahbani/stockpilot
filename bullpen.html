@@ -973,6 +973,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
             <div class="format-opt-desc">Face one player each week. Win-loss record decides the standings</div>
           </div>
         </div>
+        <a href="#" onclick="showBullpenRules(selectedScoring);return false" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--green);text-decoration:underline">How it works: read the rules before you create</a>
       </div>
       <div class="form-row">
         <div class="form-group" style="margin:0">
@@ -1025,6 +1026,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
       <div class="form-group">
         <label class="form-label" style="text-align:center;display:block;margin-bottom:16px">Enter the 6-digit league code your friend sent you</label>
         <input type="text" class="form-input join-code-input" placeholder="ABC123" maxlength="6" id="joinCode" oninput="this.value=this.value.toUpperCase()"/>
+        <a href="#" onclick="showBullpenRules('both');return false" style="display:block;text-align:center;margin-top:10px;font-size:12px;color:var(--green);text-decoration:underline">How it works: read the rules before you join</a>
       </div>
       <div class="form-group">
         <label class="form-label">Your Name</label>
@@ -1034,6 +1036,20 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
     <div class="modal-footer">
       <button class="btn-full btn-full-ghost" onclick="closeJoin()">Cancel</button>
       <button class="btn-full btn-full-green" onclick="joinLeague()">Join League →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RULES MODAL -->
+<div class="modal-overlay" id="rulesModal" style="z-index:1100" onclick="if(event.target===this)closeRules()">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">How Bullpen Leagues Work</div>
+      <button class="modal-close" onclick="closeRules()">✕</button>
+    </div>
+    <div class="modal-body" id="rulesBody"></div>
+    <div class="modal-footer">
+      <button class="btn-full btn-full-green" onclick="closeRules()">Got it</button>
     </div>
   </div>
 </div>
@@ -1085,6 +1101,42 @@ function selectLeagueType(type) {
   selectedLeagueType = type;
   document.getElementById('clubTypeOpt').classList.toggle('selected', type === 'club');
   document.getElementById('classroomTypeOpt').classList.toggle('selected', type === 'classroom');
+}
+
+function closeRules(){ document.getElementById('rulesModal').classList.remove('open'); }
+function showBullpenRules(mode){
+  // mode: 'points', 'h2h', or 'both' (joining, where the league's scoring isn't known yet)
+  const sec=(t,items)=>`<div style="margin-bottom:16px"><div style="font-weight:700;color:var(--gold);margin-bottom:6px;font-size:12px;letter-spacing:.5px;text-transform:uppercase">${t}</div><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  const pointsSec=sec('Scoring: Points',[
+    'At the end of each week everyone with a roster is ranked by weekly score.',
+    'With n players, 1st place earns n points, 2nd earns n-1, down to 1 point for last.',
+    'Season points add up week after week. The most points when the season ends wins.'
+  ]);
+  const h2hSec=sec('Scoring: Head-to-Head',[
+    'Each week you are paired against one other player. The higher weekly score wins. Win = 2 points, tie = 1, loss = 0.',
+    'Standings are by win-loss record. With an odd number of players, one person gets a bye each week, judged against the league median.',
+    '<strong>Playoffs:</strong> with 4 or more players, the last 2 weeks of the season are playoffs. The top 4 by record play semifinals (#1 vs #4, #2 vs #3), then a final. The winner is the season champion. Smaller leagues skip playoffs and the best record wins.'
+  ]);
+  let h='';
+  h+=sec('What you are signing up for',[
+    'You join a league of friends or classmates and build a roster of real S&amp;P 500 stocks. It is a game with virtual money, not real investing.',
+    'Each week runs 7 days. At the end of the week scores lock in and a new week starts fresh.',
+    'Your starters are the stocks that score for you. Your bench is your backup.',
+    'You get 2 trades and 2 free agency moves each week. Swapping between starters and bench is free.',
+    'Check in during the week, since your picks are scored against everyone else\'s.'
+  ]);
+  h+=sec('How your weekly score works',[
+    'Each starter\'s score is how much it moved since your week began.',
+    '<strong>Volatility:</strong> wild stocks count for less and calm stocks count for more.',
+    '<strong>Alpha:</strong> bonus points for beating the real S&amp;P 500 that week.',
+    '<strong>Diversification:</strong> a bonus for spreading starters across industries, a penalty for stacking one.'
+  ]);
+  if(mode==='h2h') h+=h2hSec;
+  else if(mode==='points') h+=pointsSec;
+  else h+=pointsSec+h2hSec+'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Your league commissioner picks Points or Head-to-Head when creating the league.</div>';
+  h+='<div style="font-size:12px;color:var(--muted)">You can reopen these rules any time from the Rules button inside your league.</div>';
+  document.getElementById('rulesBody').innerHTML=h;
+  document.getElementById('rulesModal').classList.add('open');
 }
 
 let selectedScoring = 'points';
