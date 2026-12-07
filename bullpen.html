@@ -502,7 +502,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
       </div>
     </div>
 
-    <button class="btn-ghost" id="myLeaguesBtn" onclick="openMyLeagues()" style="display:none">My Leagues</button>
+    <button class="btn-ghost" id="myLeaguesBtn" onclick="openMyLeagues()">My Leagues</button>
     <a href="/my-account.html" id="navAccountLink" class="btn-ghost" onclick="if(!localStorage.getItem('supabase_token')){event.preventDefault();openSignin();}" style="text-decoration:none;display:inline-flex;align-items:center;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Sign In</a>
     <button class="btn-ghost" onclick="requireAuth(openJoin)">Join League</button>
     <button class="btn-primary" onclick="requireAuth(openCreate)">Create League</button>
@@ -523,6 +523,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
   <div id="mobileUserPill" style="display:none;padding:10px 14px;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2);border-radius:4px;font-size:13px;color:var(--green);font-weight:500"></div>
   <button onclick="closeBpMenu();requireAuth(openCreate)" style="width:100%;padding:13px;background:var(--green);color:#000;border:none;border-radius:6px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--sp-font-sans)">Create League</button>
   <button onclick="closeBpMenu();requireAuth(openJoin)" style="width:100%;padding:13px;background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.15);border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--sp-font-sans)">Join with Code</button>
+  <button onclick="closeBpMenu();openMyLeagues()" style="width:100%;padding:13px;background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.15);border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--sp-font-sans)">My Leagues</button>
   <a href="/bullpen-madness.html" style="display:block;width:100%;padding:13px;background:transparent;color:var(--text);border:1px solid rgba(124,77,255,0.4);border-radius:6px;font-size:15px;font-weight:600;text-align:center;text-decoration:none;font-family:var(--sp-font-sans);box-sizing:border-box">Bullpen Madness</a>
   <a href="/bullpen-showdown.html" style="display:block;width:100%;padding:13px;background:transparent;color:var(--text);border:1px solid rgba(41,121,255,0.4);border-radius:6px;font-size:15px;font-weight:600;text-align:center;text-decoration:none;font-family:var(--sp-font-sans);box-sizing:border-box">Bullpen Showdown</a>
   <a href="/bullpen-sports.html" style="display:block;width:100%;padding:13px;background:transparent;color:var(--text);border:1px solid rgba(22,163,74,0.4);border-radius:6px;font-size:15px;font-weight:600;text-align:center;text-decoration:none;font-family:var(--sp-font-sans);box-sizing:border-box">Sports Stock Fantasy</a>
@@ -548,6 +549,7 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
     <div class="hero-ctas">
       <button class="btn-big btn-big-green" onclick="requireAuth(openCreate)">Create a League</button>
       <button class="btn-big btn-big-outline" onclick="requireAuth(openJoin)">Join with Code</button>
+      <button class="btn-big btn-big-outline" onclick="openMyLeagues()">My Leagues</button>
     </div>
   </div>
 </section>
@@ -1077,6 +1079,7 @@ function jwtSub(token){
 async function openMyLeagues(){
   const modal = document.getElementById('myLeaguesModal');
   const list = document.getElementById('myLeaguesList');
+  if(!localStorage.getItem('supabase_token')){ openSignin(); return; }
   modal.classList.add('open');
   list.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)">Loading your competitions...</div>';
 
@@ -1501,7 +1504,6 @@ function updateNavAuth(){
   const name=localStorage.getItem('supabase_name');
   const link=document.getElementById('navAccountLink');
   const myLeaguesBtn=document.getElementById('myLeaguesBtn');
-  if(myLeaguesBtn) myLeaguesBtn.style.display = name ? 'inline-flex' : 'none';
   if(link){
     if(name){
       // Long generated usernames (e.g. test accounts) shouldn't be able
