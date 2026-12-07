@@ -59,6 +59,14 @@
 <link rel="stylesheet" href="/sp-design.css"/>
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="theme-color" content="#ffffff"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="StockPilot"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </head>
 <body>
 

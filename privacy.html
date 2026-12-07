@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Privacy & Data | StockPilot</title>
 <link rel="icon" type="image/jpeg" href="https://mystockspilot.com/logo.jpg"/>
-<link rel="apple-touch-icon" href="https://mystockspilot.com/logo.jpg"/>
 <meta name="description" content="How StockPilot handles student and user data - what's collected, how it's stored, and what it's never used for."/>
 <link rel="canonical" href="https://mystockspilot.com/privacy.html" />
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -46,6 +45,14 @@ h2,h3{line-height:1.15}
 <link rel="stylesheet" href="/sp-design.css"/>
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="theme-color" content="#ffffff"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="StockPilot"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </head>
 <body>
 

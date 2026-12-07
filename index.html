@@ -10,7 +10,6 @@
 </script>
 <title>StockPilot — Free Virtual Stock Market & Investing App for Beginners</title>
 <link rel="icon" type="image/jpeg" href="https://mystockspilot.com/logo.jpg"/>
-<link rel="apple-touch-icon" href="https://mystockspilot.com/logo.jpg"/>
 <meta property="og:image" content="https://mystockspilot.com/logo.jpg"/>
 <meta property="og:description" content="Practice trading stocks with $100,000 of virtual cash. Learn investing in plain English, plan your budget, and compete in fantasy stock leagues. Free forever, no account needed."/>
 <meta property="og:title" content="StockPilot — Free Virtual Stock Market & Investing App for Beginners"/>
@@ -272,6 +271,14 @@ footer a:hover{color:#fff}
 <link rel="stylesheet" href="/sp-design.css"/>
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="theme-color" content="#ffffff"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="StockPilot"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </head>
 <body>
 

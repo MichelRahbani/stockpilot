@@ -2,7 +2,6 @@
 <html lang="en">
   <head>
 <link rel="icon" type="image/jpeg" href="https://mystockspilot.com/logo.jpg"/>
-<link rel="apple-touch-icon" href="https://mystockspilot.com/logo.jpg"/>
     <script>
       // Make sure app.js sees the correct mode from the very start,
       // rather than restoring whatever mode was last used on /app from
@@ -50,6 +49,14 @@
 <link rel="stylesheet" href="/sp-design.css"/>
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="theme-color" content="#ffffff"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="StockPilot"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </head>
   <body class="command-mode beginner-mode">
   <div id="welcomePopup" style="display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(18,22,31,0.55);z-index:99999;align-items:center;justify-content:center;">

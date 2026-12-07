@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <link rel="icon" type="image/jpeg" href="https://mystockspilot.com/logo.jpg"/>
-<link rel="apple-touch-icon" href="https://mystockspilot.com/logo.jpg"/>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bullpen Madness — Bracket Tournament | StockPilot</title>
@@ -151,6 +150,14 @@ body::before{
 <link rel="stylesheet" href="/sp-design.css"/>
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="theme-color" content="#ffffff"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="StockPilot"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
 </head>
 <body>
 
