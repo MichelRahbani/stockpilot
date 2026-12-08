@@ -295,6 +295,7 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
     <button id="railFriends" onclick="openFriendsView()"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.3"/><path d="M4 20c0-3.4 2.7-6 6-6s6 2.6 6 6"/><path d="M19 8v6M16 11h6"/></svg><span>Friends</span><i class="badge-dot" id="badgeFr"></i></button>
     <button id="railNotifs" onclick="openNotifsView()"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span>Alerts</span><i class="badge-dot" id="badgeRailN"></i></button>
     <button id="railLeaders" onclick="openLeadersView()"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8"/><path d="M12 13v4M8.5 20h7"/></svg><span>Leaders</span></button>
+    <button id="railProfile" onclick="openProfile(myId(), myName())"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg><span>Profile</span></button>
     <button id="railAdmin" onclick="openAdminView()" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><span>Admin</span></button>
     <button class="postbtn" onclick="focusComposer()"><span>Post</span></button>
   </aside>
@@ -302,7 +303,7 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
   <main class="feed">
     <div class="feed-head">
       <div class="feed-title"><span id="feedTitle">Cockpit</span> <span id="filterChip" class="filter-chip" onclick="clearFilter()"></span>
-        <span class="mobicons"><button class="iconbtn" onclick="openSearchView()" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="iconbtn" onclick="openNotifsView()" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><i class="bell-dot" id="badgeBellM"></i></button></span></div>
+        <span class="mobicons"><button class="iconbtn" onclick="openProfile(myId(), myName())" aria-label="My profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></button><button class="iconbtn" onclick="openSearchView()" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="iconbtn" onclick="openNotifsView()" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><i class="bell-dot" id="badgeBellM"></i></button></span></div>
       <div class="tabs" id="tabsBar">
         <button class="tab on" id="tabNew" onclick="setTab('new')">Latest</button>
         <button class="tab" id="tabFollow" onclick="setTab('following')">Following</button>
@@ -325,6 +326,7 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
     <div id="leadersView" class="view" style="display:none"></div>
     <div id="searchView" class="view" style="display:none"></div>
     <div id="adminView" class="view" style="display:none"></div>
+    <div id="profileView" class="view" style="display:none"></div>
   </main>
 
   <aside class="side">
@@ -401,6 +403,13 @@ nav .badge{font-family:var(--sp-font-mono,monospace);font-size:10px;letter-spaci
 .bell-dot.on{display:flex}
 .rail{overflow-y:auto}
 .mobicons{display:none;margin-left:auto;gap:8px}
+.ph{text-align:center;padding:8px 0 4px}.ph .big{display:flex;justify-content:center;margin-bottom:10px}.ph .big .av{width:84px;height:84px;font-size:34px}
+.ph h2{font-size:22px;font-weight:800}.ph .sub{color:var(--muted);font-size:13px;margin-top:2px}.ph .bio{margin:12px auto 0;max-width:420px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.chips span{cursor:pointer;font:700 13px var(--sp-font-mono,monospace);color:var(--green);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.pstats{display:flex;justify-content:center;gap:26px;margin:16px 0}.pstats div{text-align:center;font:800 18px var(--sp-font-mono,monospace)}.pstats small{display:block;font:500 11px inherit;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
+.pacts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.pedit label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.pedit textarea,.pedit input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;box-sizing:border-box}.pedit textarea{min-height:84px;resize:vertical}.pedit .row{display:flex;gap:8px;margin-top:12px}
+.prow{padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}.prow small{color:var(--muted);font-size:12px}.prow div{margin-top:3px;line-height:1.4;word-break:break-word}
 @media(max-width:640px){.mobicons{display:flex}.mobicons .iconbtn{border-color:var(--line)}}
 .newpill{display:none;position:sticky;top:112px;z-index:15;justify-content:center;padding:8px 0}
 .newpill.on{display:flex}
@@ -886,7 +895,7 @@ function renderRail(){
   set('railHome', feedV && !groupId && !sentFilter && tab === 'new' && !tickerFilter);
   set('railTop', feedV && !groupId && tab === 'top');
   set('railBull', feedV && sentFilter === 'bull'); set('railBear', feedV && sentFilter === 'bear');
-  set('railNotifs', view === 'notifs'); set('railLeaders', view === 'leaders'); set('tbLeaders', view === 'leaders'); set('railAdmin', view === 'admin');
+  set('railNotifs', view === 'notifs'); set('railLeaders', view === 'leaders'); set('tbLeaders', view === 'leaders'); set('railAdmin', view === 'admin'); set('railProfile', view === 'profile' && !!prof && prof.self);
   set('railGroups', view === 'groups' || !!groupId); set('railMsgs', view === 'messages'); set('railFriends', view === 'friends'); set('tbFriends', view === 'friends');
   set('tbHome', feedV && !groupId); set('tbGroups', view === 'groups' || !!groupId); set('tbMsgs', view === 'messages');
   document.getElementById('tabNew').className = 'tab' + (tab === 'new' ? ' on' : '');
@@ -894,8 +903,8 @@ function renderRail(){
   document.getElementById('tabTop').className = 'tab' + (tab === 'top' ? ' on' : '');
   const tw = document.getElementById('tabWatch'); if(tw){ tw.style.display = getWatch().length ? '' : 'none'; tw.className = 'tab' + (tab === 'watch' ? ' on' : ''); }
 }
-const VIEW_EL = { feed:'feedWrap', groups:'groupsView', messages:'msgView', friends:'friendsView', notifs:'notifView', leaders:'leadersView', search:'searchView', admin:'adminView' };
-const VIEW_TITLE = { groups:'Groups', messages:'Messages', friends:'Friends', notifs:'Alerts', leaders:'Leaderboard', search:'Search', admin:'Moderation' };
+const VIEW_EL = { feed:'feedWrap', groups:'groupsView', messages:'msgView', friends:'friendsView', notifs:'notifView', leaders:'leadersView', search:'searchView', admin:'adminView', profile:'profileView' };
+const VIEW_TITLE = { groups:'Groups', messages:'Messages', friends:'Friends', notifs:'Alerts', leaders:'Leaderboard', search:'Search', admin:'Moderation', profile:'Profile' };
 function setView(v){
   view = v;
   Object.keys(VIEW_EL).forEach(function(k){ const e = document.getElementById(VIEW_EL[k]); if(e) e.style.display = (k === v) ? '' : 'none'; });

@@ -339,6 +339,83 @@ renderProfile = function(){
   });
 };
 
+/* ---------- full profile page ---------- */
+closeProfile = function(){ prof = null; };
+openProfile = async function(uid, name){
+  if(!uid) return;
+  if(!signedIn()){ openSignin(); return; }
+  leaveGroup_();
+  const self = uid === myId();
+  prof = { id: uid, name: self ? myName().slice(0,40) : (name || 'Member').slice(0,40), self: self, bio: '', tickers: [], stats: null, posts: [], editing: false };
+  setView('profile');
+  try{ history.replaceState(null, '', location.pathname + '#u=' + uid); }catch(e){}
+  window.scrollTo({ top: 0 });
+  const el = document.getElementById('profileView'); el.innerHTML = '<div class="loading">Loading...</div>';
+  const me = prof;
+  if(!following.length && !followers.length){ try{ await loadSocial(); }catch(e){} }
+  if(!myGroups.length){ try{ await loadGroups(); }catch(e){} }
+  const r = await Promise.all([
+    authGet('cockpit_bios', 'select=bio,tickers&user_id=eq.' + uid).catch(function(){ return []; }),
+    rpc('cockpit_profile_stats', { p_user: uid }).catch(function(){ return null; }),
+    authGet('cockpit_posts', 'select=id,body,sentiment,author_name,created_at&user_id=eq.' + uid + '&group_id=is.null&order=created_at.desc&limit=10').catch(function(){ return []; }),
+    loadCalls(true)
+  ]);
+  if(prof !== me) return;
+  const b = Array.isArray(r[0]) && r[0][0] ? r[0][0] : null;
+  if(b){ prof.bio = b.bio || ''; prof.tickers = b.tickers || []; }
+  prof.stats = r[1] && typeof r[1] === 'object' && !r[1].message ? r[1] : null;
+  prof.posts = Array.isArray(r[2]) ? r[2] : [];
+  if(!prof.self && (!name || name === 'Member')){ const known = (prof.posts[0] && prof.posts[0].author_name) || ((ckCalls || []).filter(function(c){ return c.user_id === uid; })[0] || {}).author_name; if(known) prof.name = String(known).slice(0, 40); }
+  renderProfile();
+};
+renderProfile = function(){
+  if(!prof) return;
+  const el = document.getElementById('profileView'); if(!el) return;
+  const f = isFollowing(prof.id), m = followsMe(prof.id), fr = f && m, st = prof.stats;
+  const rows = (ckCalls || []).filter(function(c){ return c.user_id === prof.id; });
+  const a = aggCalls(rows)[0];
+  let joined = ''; if(st && st.joined){ try{ joined = 'Joined ' + new Date(st.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); }catch(e){} }
+  const rel = prof.self ? '' : fr ? 'Friends' : f ? 'You follow them' : m ? 'Follows you' : '';
+  const sub = [joined, rel].filter(Boolean).join(' · ');
+  let h = '<div class="ph"><div class="big">' + avatar(prof.name) + '</div><h2>' + escapeHtml(prof.name) + '</h2>' + (sub ? '<div class="sub">' + escapeHtml(sub) + '</div>' : '');
+  if(prof.bio) h += '<div class="bio">' + escapeHtml(prof.bio) + '</div>';
+  else if(prof.self) h += '<div class="bio" style="color:var(--muted)">Add a short bio so people know what you trade.</div>';
+  if(prof.tickers.length) h += '<div class="chips">' + prof.tickers.map(function(t){ return '<span data-tk="' + escapeHtml(t) + '">$' + escapeHtml(t) + '</span>'; }).join('') + '</div>';
+  h += '</div>';
+  h += '<div class="pstats"><div>' + (st ? st.followers : '-') + '<small>Followers</small></div><div>' + (st ? st.following : '-') + '<small>Following</small></div><div>' + (st ? st.posts : '-') + '<small>Posts</small></div></div>';
+  h += '<div class="pacts">' + (prof.self
+    ? '<button class="btn2 g" onclick="profEdit()">Edit profile</button><button class="btn2" onclick="profShare()">Share profile</button>'
+    : (f ? '<button class="btn2" onclick="profUnfollow()">' + (fr ? 'Unfriend' : 'Unfollow') + '</button>' : '<button class="btn2 g" onclick="profFollow()">' + (m ? 'Follow back' : 'Follow') + '</button>') + '<button class="btn2" onclick="profMessage()">Message</button><button class="btn2" onclick="profShare()">Share</button>') + '</div>';
+  if(prof.self && prof.editing){
+    h += '<div class="card2 pedit"><b>Edit profile</b><label>Bio (up to 160 characters, no links)</label><textarea id="pfBio" maxlength="160">' + escapeHtml(prof.bio) + '</textarea>'
+      + '<label>Favorite tickers (up to 5, separated by commas)</label><input id="pfTk" value="' + escapeHtml(prof.tickers.join(', ')) + '" placeholder="AAPL, NVDA, TSLA">'
+      + '<div class="row"><button class="btn2 g" onclick="profSave()">Save</button><button class="btn2" onclick="profCancel()">Cancel</button></div></div>';
+  }
+  const mine = myGroups.filter(function(g){ return g._role; });
+  if(!prof.self && fr && mine.length) h += '<div class="card2"><b>Invite to a group</b><div class="inv"><select id="profGroup">' + mine.map(function(g){ return '<option value="' + g.id + '">' + escapeHtml(g.name) + '</option>'; }).join('') + '</select><button class="btn2 sm g" onclick="profInvite()">Send invite</button></div></div>';
+  h += '<div class="card2"><b>Track record</b><span>' + (a ? a.w + ' of ' + a.n + ' calls right (' + Math.round(a.w / a.n * 100) + '%), average move ' + (a.sum / a.n >= 0 ? '+' : '') + (a.sum / a.n).toFixed(1) + '% in 7 days.' : 'No scored calls yet. Calls are scored 7 days after a Bull or Bear post.') + '</span></div>';
+  h += '<div class="sec">Recent posts</div>' + (prof.posts.length ? prof.posts.map(function(p){
+    return '<div class="prow" onclick="openPostById(\'' + p.id + '\')"><small>' + (p.sentiment ? '<span class="senti-pill ' + p.sentiment + '">' + (p.sentiment === 'bull' ? 'BULL' : 'BEAR') + '</span> ' : '') + ago(p.created_at) + '</small><div>' + escapeHtml(p.body.slice(0, 200)) + '</div></div>';
+  }).join('') : '<div class="empty"><b>No public posts yet</b></div>');
+  el.innerHTML = h;
+};
+document.addEventListener('click', function(e){ const c = e.target.closest && e.target.closest('#profileView .chips span'); if(c) setTicker(c.getAttribute('data-tk')); });
+function profEdit(){ if(prof){ prof.editing = true; renderProfile(); } }
+function profCancel(){ if(prof){ prof.editing = false; renderProfile(); } }
+async function profSave(){
+  if(!prof || !prof.self) return;
+  const bio = (document.getElementById('pfBio').value || '').trim().slice(0, 160);
+  const tickers = [];
+  (document.getElementById('pfTk').value || '').toUpperCase().split(/[\s,]+/).forEach(function(t){ t = t.replace(/^\$/, ''); if(t && tickers.indexOf(t) < 0) tickers.push(t); });
+  if(tickers.length > 5){ toast('Pick up to 5 tickers', true); return; }
+  if(tickers.some(function(t){ return !validTk(t); })){ toast('One of those tickers does not look right', true); return; }
+  const r = await fetch(SUPA_URL + '/rest/v1/cockpit_bios?on_conflict=user_id', { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + authToken(), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: myId(), bio: bio, tickers: tickers }) });
+  if(r.ok || r.status === 201 || r.status === 204){ prof.bio = bio; prof.tickers = tickers; prof.editing = false; renderProfile(); toast('Profile saved'); return; }
+  let msg = 'Could not save your profile'; try{ const j = await r.json(); if(j && j.message) msg = j.message; }catch(e){}
+  toast(msg, true);
+}
+function profShare(){ if(!prof) return; ckCopy(ckBase() + '#u=' + prof.id); toast('Profile link copied'); }
+
 /* ---------- moderation ---------- */
 let ckIsAdmin = false;
 async function checkAdmin(){
@@ -439,6 +516,7 @@ function routeHashV2(){
   if(h.indexOf('#p=') === 0) openPostById(h.slice(3));
   else if(h.indexOf('#t=') === 0){ const t = h.slice(3).toUpperCase(); if(validTk(t)) setTicker(t); }
   else if(h === '#notifs') openNotifsView();
+  else if(h.indexOf('#u=') === 0){ const u = h.slice(3); if(/^[0-9a-f-]{36}$/i.test(u)) openProfile(u, ''); }
   else if(h === '#leaders') openLeadersView();
   else if(h === '#admin') openAdminView();
   else if(h.indexOf('#search=') === 0){ try{ openSearchView(decodeURIComponent(h.slice(8))); }catch(e){} }
