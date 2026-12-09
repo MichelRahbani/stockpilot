@@ -126,6 +126,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);disp
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
 <link rel="manifest" href="/manifest.webmanifest"/>
+<script>(function(){try{
+  if(/[?&]app=1\b/.test(location.search)) sessionStorage.setItem('bp_app','1');
+  if(sessionStorage.getItem('bp_app')==='1'){
+    document.documentElement.classList.add('bpapp');
+    var m=document.querySelector('link[rel="manifest"]'); if(m) m.href='/app/manifest.webmanifest';
+    document.write('<link rel="stylesheet" href="/app/app-draft.css">');
+  }
+}catch(e){}})();</script>
 <meta name="theme-color" content="#ffffff"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -145,6 +153,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);disp
   </div>
 </div>
 <nav class="nav">
+  <a class="ad-back" href="/app/leagues.html" aria-label="Back to leagues"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
   <div class="nav-logo">BULL<span>PEN</span></div>
   <div class="league-info">
     <div class="league-name" id="navLeagueName">Loading...</div>

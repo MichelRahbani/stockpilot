@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><title>Join league</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/app/app.css"><script src="/app/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script><script src="/app/rules.js"></script></head><body><div class="wrap">
+<div class="top"><a href="/app/leagues.html" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="sport">Join league</h1></div>
+<div class="form">
+<p style="color:var(--muted);font-size:14px;line-height:1.5;margin:4px 0 18px">Enter the 6 character code your friend or teacher sent you.</p>
+<div id="msg" class="msg"></div>
+<div class="field"><label for="jc">League code</label><input id="jc" maxlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off" style="text-align:center;font-family:ui-monospace,monospace;font-size:28px;letter-spacing:6px;height:60px"></div>
+<div class="field"><label for="jn">Your name</label><input id="jn" placeholder="How you will appear on the leaderboard" maxlength="30" autocomplete="nickname"></div>
+<button type="button" class="link" id="rulesLink" style="margin:0 0 18px">How it works: read the rules before you join</button>
+<button class="btn" id="join" type="button">Join league</button>
+</div></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="Rules"><h2 class="sport">How it works</h2><div id="rulesBody"></div><button class="btn" id="rulesX" type="button">Got it</button></div></div>
+<script>
+function $(i){return document.getElementById(i);}
+$('jn').value=localStorage.getItem('supabase_name')||'';
+$('jc').addEventListener('input',function(){this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
+$('rulesLink').onclick=function(){$('rulesBody').innerHTML=bpRulesHtml('both');$('sheetBg').classList.add('open');};
+$('rulesX').onclick=function(){$('sheetBg').classList.remove('open');};$('sheetBg').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+function show(t){var m=$('msg');m.textContent=t;m.className='msg err';}
+function reset(){$('join').disabled=false;$('join').textContent='Join league';}
+$('join').onclick=async function(){
+  var code=$('jc').value.trim().toUpperCase(),name=$('jn').value.trim();
+  if(code.length!==6){show('Codes are 6 characters. Check yours.');$('jc').focus();return;}
+  if(!name){show('Add the name you want on the leaderboard.');$('jn').focus();return;}
+  var t=await BPA.fresh();if(!t){location.replace('/app/signin.html?mode=in');return;}
+  $('join').disabled=true;$('join').textContent='Joining...';
+  var uid=BPA.uid();
+  try{
+    var lg=await BPA.get('bullpen_leagues?code=eq.'+code);
+    if(!Array.isArray(lg)||!lg.length){reset();show('League not found. Check the code.');return;}
+    var mem=await BPA.get('bullpen_members?league_code=eq.'+code+'&select=id,name,user_id');
+    var mine=(mem||[]).filter(function(m){return m.user_id===uid;})[0];
+    sessionStorage.setItem('bp_app','1');
+    if(mine){localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',mine.name);localStorage.setItem('bullpen_my_member_id',String(mine.id));location.replace('/bullpen-league.html?code='+code+'&mid='+mine.id+'&app=1');return;}
+    if((mem||[]).length>=lg[0].max_players){reset();show('This league is full.');return;}
+    var m=await BPA.post('bullpen_members',{league_code:code,name:name,user_id:uid,starters:[],bench:[],score:0,trades_left:2});
+    var mid=(m&&m[0]&&m[0].id)||'';
+    localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',name);localStorage.setItem('bullpen_my_member_id',String(mid));
+    location.replace('/bullpen-draft.html?code='+code+'&name='+encodeURIComponent(name)+'&mid='+mid+'&app=1');
+  }catch(e){reset();show('Could not join: '+e.message);}
+};
+</script></body></html>

@@ -29,6 +29,13 @@
     },
     signedIn: function(){ return !!localStorage.getItem('supabase_token') && (!needsRefresh() || !!localStorage.getItem('bp_refresh')); },
     signOut: function(){ ['supabase_token','bp_refresh','supabase_email','supabase_name','bullpen_my_league','bullpen_my_name','bullpen_my_member_id'].forEach(function(k){ localStorage.removeItem(k); }); sessionStorage.removeItem('bp_app'); },
+    post: async function(table, body){
+      var t=(await BPA.fresh())||KEY;
+      var r=await fetch(URL_+'/rest/v1/'+table,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
+      var d=await r.json().catch(function(){return null;});
+      if(!r.ok) throw new Error((d&&(d.message||d.error))||'Request failed');
+      return d;
+    },
     get: async function(path){
       var t=(await BPA.fresh())||KEY;
       var r=await fetch(URL_+'/rest/v1/'+path,{headers:{apikey:KEY,Authorization:'Bearer '+t}}); return r.json();

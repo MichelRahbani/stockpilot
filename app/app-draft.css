@@ -1,0 +1,13 @@
+/* Bullpen app skin for bullpen-draft.html (loaded only in app mode) */
+html.bpapp body{background:#080c10}
+html.bpapp .nav{position:sticky;top:0;z-index:90;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;gap:4px;background:rgba(8,12,16,.97);flex-wrap:nowrap}
+html.bpapp .nav-logo{display:none}
+html.bpapp .ad-back{display:flex}
+.ad-back{display:none;align-items:center;justify-content:center;min-width:44px;height:44px;color:#e8eef2;flex:none}
+html.bpapp .league-info{flex:1;min-width:0;text-align:left}
+html.bpapp .league-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+html.bpapp .pick-status{padding:6px 10px;font-size:12px;flex:none;border-radius:999px}
+html.bpapp .roster-panel{border-radius:0}
+html.bpapp .search-input,html.bpapp .search-btn{height:46px;font-size:16px}
+html.bpapp .submit-btn{min-height:50px;font-size:16px;border-radius:12px;margin-bottom:calc(8px + env(safe-area-inset-bottom))}
+html.bpapp #sp-lang-wrap{display:none!important}

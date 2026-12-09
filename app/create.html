@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><title>Create league</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/app/app.css"><script src="/app/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script><script src="/app/rules.js"></script></head><body><div class="wrap">
+<div class="top"><a href="/app/leagues.html" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="sport">Create league</h1></div>
+<div class="form" id="form">
+<div id="msg" class="msg"></div>
+<div class="field"><label for="ln">League name</label><input id="ln" placeholder="e.g. Econ 101 Degenerates" maxlength="40" autocomplete="off"></div>
+<div class="field"><label>Draft format</label><div class="opts" id="fmt"><button type="button" class="opt on" data-v="fpl"><b>FPL style</b><span>Same stock can be picked by multiple managers</span></button><button type="button" class="opt" data-v="nfl"><b>NFL style</b><span>Snake draft. Once picked, a stock is gone</span></button></div></div>
+<div class="field"><label>Scoring</label><div class="opts" id="sco"><button type="button" class="opt on" data-v="points"><b>Points</b><span>Everyone is ranked each week and earns points by rank</span></button><button type="button" class="opt" data-v="h2h"><b>Head to head</b><span>Face one player a week. Win-loss record decides it</span></button></div><button type="button" class="link" id="rulesLink">How it works: read the rules before you create</button></div>
+<div class="field"><label>League type</label><div class="opts" id="typ"><button type="button" class="opt on" data-v="club"><b>Club or casual</b><span>Just for fun. Discussion posts are not graded</span></button><button type="button" class="opt" data-v="classroom"><b>Classroom</b><span>You are the teacher and can grade discussion posts</span></button></div></div>
+<div class="row2"><div class="field"><label for="mp">Max players</label><select id="mp"><option>5</option><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>50</option><option>75</option><option>100</option></select></div>
+<div class="field"><label for="ss">Season</label><select id="ss"><option value="1" data-start="2026-05-26" data-end="2026-07-04">Season 1</option><option value="2" data-start="2026-07-04" data-end="2026-09-07">Season 2</option><option value="3" data-start="2026-09-07" data-end="2026-11-26">Season 3</option><option value="4" data-start="2026-11-26" data-end="2027-01-01">Season 4</option><option value="custom">Custom dates</option></select></div></div>
+<div id="seasonNote" style="font-size:12px;color:var(--muted);margin:-6px 0 14px"></div>
+<div class="row2" id="cust" style="display:none"><div class="field"><label for="cs">Start date</label><input id="cs" type="date"></div><div class="field"><label for="ce">End date</label><input id="ce" type="date"></div></div>
+<div class="field"><label for="mn">Your name</label><input id="mn" placeholder="How you will appear on the leaderboard" maxlength="30" autocomplete="nickname"></div>
+<button class="btn" id="make" type="button">Create league</button>
+</div>
+<div class="form" id="done" style="display:none;text-align:center;padding-top:30px">
+<div class="sport" style="font-size:34px;font-weight:800">League created</div>
+<p style="color:var(--muted);font-size:14px">Share this code with your friends so they can join.</p>
+<div class="code" id="codeOut"></div>
+<button class="btn ghost" id="copy" type="button" style="margin-bottom:12px">Copy code</button>
+<a class="btn" id="goDraft" href="#">Draft your team</a>
+<a class="link" id="goLeague" href="#" style="margin-top:16px">Go to the league</a>
+</div></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="Rules"><h2 class="sport">How it works</h2><div id="rulesBody"></div><button class="btn" id="rulesX" type="button">Got it</button></div></div>
+<script>
+function $(i){return document.getElementById(i);}
+var sel={fmt:'fpl',sco:'points',typ:'club'};
+['fmt','sco','typ'].forEach(function(g){$(g).addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b)return;sel[g]=b.dataset.v;$(g).querySelectorAll('.opt').forEach(function(x){x.classList.toggle('on',x===b);});});});
+$('mn').value=localStorage.getItem('supabase_name')||'';
+$('rulesLink').onclick=function(){$('rulesBody').innerHTML=bpRulesHtml(sel.sco);$('sheetBg').classList.add('open');};
+$('rulesX').onclick=function(){$('sheetBg').classList.remove('open');};$('sheetBg').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+// Default to the season that is running today, or custom dates if none is.
+(function(){var t=new Date().toISOString().slice(0,10),pick='custom';Array.prototype.forEach.call($('ss').options,function(o){if(o.dataset.start&&t>=o.dataset.start&&t<=o.dataset.end)pick=o.value;});$('ss').value=pick;note();})();
+function note(){var o=$('ss').options[$('ss').selectedIndex];$('cust').style.display=o.value==='custom'?'grid':'none';$('seasonNote').textContent=o.dataset.start?(o.dataset.start+' to '+o.dataset.end):'Pick your own start and end dates.';}
+$('ss').onchange=note;
+function show(t,k){var m=$('msg');m.textContent=t;m.className='msg '+(k||'err');window.scrollTo(0,0);}
+function genCode(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:6},function(){return c[Math.floor(Math.random()*c.length)];}).join('');}
+$('make').onclick=async function(){
+  var name=$('ln').value.trim(),mgr=$('mn').value.trim();
+  if(!name){show('Give your league a name.');$('ln').focus();return;}
+  if(!mgr){show('Add the name you want on the leaderboard.');$('mn').focus();return;}
+  var o=$('ss').options[$('ss').selectedIndex],num,start,end;
+  if(o.value==='custom'){
+    start=$('cs').value;end=$('ce').value;
+    if(!start||!end){show('Pick both a start and an end date.');return;}
+    var sy=parseInt(start.slice(0,4),10),ey=parseInt(end.slice(0,4),10);
+    if(sy<2000||sy>2100||ey<2000||ey>2100){show('Check the year on your dates.');return;}
+    if(new Date(end)<=new Date(start)){show('The end date needs to be after the start date.');return;}
+    num=0;
+  }else{num=parseInt(o.value,10);start=o.dataset.start;end=o.dataset.end;}
+  var t=await BPA.fresh();if(!t){location.replace('/app/signin.html?mode=in');return;}
+  $('make').disabled=true;$('make').textContent='Creating...';
+  var code=genCode(),uid=BPA.uid();
+  try{
+    var body={code:code,name:name,format:sel.fmt,league_type:sel.typ,max_players:parseInt($('mp').value,10),season:num,season_start:start,season_end:end,commissioner_name:mgr,current_week:1,week_start_date:new Date().toISOString().split('T')[0]};
+    if(sel.sco==='h2h') body.scoring_mode='h2h';
+    await BPA.post('bullpen_leagues',body);
+    var m=await BPA.post('bullpen_members',{league_code:code,name:mgr,user_id:uid,starters:[],bench:[],score:0,trades_left:2});
+    var mid=(m&&m[0]&&m[0].id)||'';
+    localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',mgr);localStorage.setItem('bullpen_my_member_id',String(mid));sessionStorage.setItem('bp_app','1');
+    $('form').style.display='none';$('done').style.display='block';$('codeOut').textContent=code;
+    $('goDraft').href='/bullpen-draft.html?code='+code+'&name='+encodeURIComponent(mgr)+'&mid='+mid+'&app=1';
+    $('goLeague').href='/bullpen-league.html?code='+code+'&mid='+mid+'&app=1';
+    window.scrollTo(0,0);
+  }catch(e){$('make').disabled=false;$('make').textContent='Create league';show('Could not create the league: '+e.message);}
+};
+$('copy').onclick=function(){var c=$('codeOut').textContent;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){$('copy').textContent='Copied';},function(){$('copy').textContent=c;});};
+</script></body></html>

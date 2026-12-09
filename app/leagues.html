@@ -59,7 +59,7 @@ async function load(){
       if(done) html+='<button class="sec" id="doneBtn" aria-expanded="false"><span>Completed leagues</span><span id="doneArrow">Show</span></button><div id="doneList" style="display:none;flex-direction:column;gap:12px">'+done+'</div>';
     }
     html=(html||'<div class="empty">You are not in a league yet.<br>Join one with a code, or start your own.</div>')
-      +'<div class="acts"><a class="btn" href="/bullpen.html?app=1">Create league</a><a class="btn ghost" href="/bullpen.html?app=1">Join with code</a></div>';
+      +'<div class="acts"><a class="btn" href="/app/create.html">Create league</a><a class="btn ghost" href="/app/join.html">Join with code</a></div>';
     list.innerHTML=html;
     list.querySelectorAll('.lc').forEach(function(a){a.addEventListener('click',function(){remember(a.dataset.c,a.dataset.i,a.dataset.n);});});
     list.querySelectorAll('.dots').forEach(function(b){b.addEventListener('click',function(){openSheet(b.dataset);});});
