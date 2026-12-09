@@ -10,6 +10,7 @@
 <div class="field"><label for="ss">Season</label><select id="ss"><option value="1" data-start="2026-05-26" data-end="2026-07-04">Season 1</option><option value="2" data-start="2026-07-04" data-end="2026-09-07">Season 2</option><option value="3" data-start="2026-09-07" data-end="2026-11-26">Season 3</option><option value="4" data-start="2026-11-26" data-end="2027-01-01">Season 4</option><option value="custom">Custom dates</option></select></div></div>
 <div id="seasonNote" style="font-size:12px;color:var(--muted);margin:-6px 0 14px"></div>
 <div class="row2" id="cust" style="display:none"><div class="field"><label for="cs">Start date</label><input id="cs" type="date"></div><div class="field"><label for="ce">End date</label><input id="ce" type="date"></div></div>
+<div class="row2"><div class="field"><label for="tw">Trades per week</label><select id="tw"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div><div class="field"><label for="fw">Free agency per week</label><select id="fw"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div></div>
 <div class="field"><label for="mn">Your name</label><input id="mn" placeholder="How you will appear on the leaderboard" maxlength="30" autocomplete="nickname"></div>
 <button class="btn" id="make" type="button">Create league</button>
 </div>
@@ -54,8 +55,11 @@ $('make').onclick=async function(){
   try{
     var body={code:code,name:name,format:sel.fmt,league_type:sel.typ,max_players:parseInt($('mp').value,10),season:num,season_start:start,season_end:end,commissioner_name:mgr,current_week:1,week_start_date:new Date().toISOString().split('T')[0]};
     if(sel.sco==='h2h') body.scoring_mode='h2h';
+    var tw=parseInt($('tw').value,10),fw=parseInt($('fw').value,10);
+    if(tw!==2) body.trades_per_week=tw;
+    if(fw!==2) body.fa_per_week=fw;
     await BPA.post('bullpen_leagues',body);
-    var m=await BPA.post('bullpen_members',{league_code:code,name:mgr,user_id:uid,starters:[],bench:[],score:0,trades_left:2});
+    var m=await BPA.post('bullpen_members',{league_code:code,name:mgr,user_id:uid,starters:[],bench:[],score:0,trades_left:tw});
     var mid=(m&&m[0]&&m[0].id)||'';
     localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',mgr);localStorage.setItem('bullpen_my_member_id',String(mid));sessionStorage.setItem('bp_app','1');
     $('form').style.display='none';$('done').style.display='block';$('codeOut').textContent=code;

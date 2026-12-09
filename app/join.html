@@ -32,7 +32,7 @@ $('join').onclick=async function(){
     sessionStorage.setItem('bp_app','1');
     if(mine){localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',mine.name);localStorage.setItem('bullpen_my_member_id',String(mine.id));location.replace('/bullpen-league.html?code='+code+'&mid='+mine.id+'&app=1');return;}
     if((mem||[]).length>=lg[0].max_players){reset();show('This league is full.');return;}
-    var m=await BPA.post('bullpen_members',{league_code:code,name:name,user_id:uid,starters:[],bench:[],score:0,trades_left:2});
+    var m=await BPA.post('bullpen_members',{league_code:code,name:name,user_id:uid,starters:[],bench:[],score:0,trades_left:(lg[0].trades_per_week==null?2:lg[0].trades_per_week)});
     var mid=(m&&m[0]&&m[0].id)||'';
     localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_name',name);localStorage.setItem('bullpen_my_member_id',String(mid));
     location.replace('/bullpen-draft.html?code='+code+'&name='+encodeURIComponent(name)+'&mid='+mid+'&app=1');

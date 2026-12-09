@@ -1248,6 +1248,13 @@ const server = http.createServer(async (req, res) => {
             results.push({ league: league.code, status: "season_over", champion: league.playoffs.champion_name });
             continue;
           }
+          // Season over: once the current week began on or after the season end date, nothing more is scored.
+          // (The final week, which began before the end date, is still scored once. Its reset moves
+          // week_start_date to today, which is past the end, so the league stops there.)
+          if (league.season_end && league.week_start_date && String(league.week_start_date).slice(0, 10) >= String(league.season_end).slice(0, 10)) {
+            results.push({ league: league.code, status: "season_over" });
+            continue;
+          }
           const weekStart = league.week_start_date ? new Date(league.week_start_date) : now;
           const daysSince = Math.floor((now - weekStart) / 86400000);
           if (daysSince < 7) {
@@ -1398,7 +1405,7 @@ const server = http.createServer(async (req, res) => {
             await fetch(`${SUPABASE_URL}/rest/v1/bullpen_members?id=eq.${m.id}`, {
               method: "PATCH",
               headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-              body: JSON.stringify({ weekly_score: 0, season_points: newSeasonPts, week_baseline: newBaseline, trades_left: 2, fa_moves: 2 })
+              body: JSON.stringify({ weekly_score: 0, season_points: newSeasonPts, week_baseline: newBaseline, trades_left: league.trades_per_week ?? 2, fa_moves: league.fa_per_week ?? 2 })
             });
           }
 

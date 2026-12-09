@@ -1004,6 +1004,10 @@ footer{text-align:left;padding:28px max(40px,calc((100vw - 1200px)/2 + 40px))}
           <input type="date" class="form-input" id="customSeasonEnd"/>
         </div>
       </div>
+      <div class="form-row">
+        <div class="form-group" style="margin:0"><label class="form-label">Trades / week</label><select class="form-input" id="tradesPerWeek"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
+        <div class="form-group" style="margin:0"><label class="form-label">Free agency / week</label><select class="form-input" id="faPerWeek"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option></select></div>
+      </div>
       <div class="form-group">
         <label class="form-label">Your Name</label>
         <input type="text" class="form-input" placeholder="How you'll appear on the leaderboard" id="managerName"/>
@@ -1356,9 +1360,9 @@ async function createLeague() {
 
   try {
     // Create league in Supabase
-    await sbPost('bullpen_leagues', { code: currentCode, name, format: selectedFormat, league_type: selectedLeagueType, max_players: parseInt(document.getElementById('maxPlayers').value), season: seasonNum, season_start: seasonStart, season_end: seasonEnd, commissioner_name: manager, current_week: 1, week_start_date: new Date().toISOString().split('T')[0], ...(selectedScoring === 'h2h' ? { scoring_mode: 'h2h' } : {}) });
+    await sbPost('bullpen_leagues', { code: currentCode, name, format: selectedFormat, league_type: selectedLeagueType, max_players: parseInt(document.getElementById('maxPlayers').value), season: seasonNum, season_start: seasonStart, season_end: seasonEnd, commissioner_name: manager, current_week: 1, week_start_date: new Date().toISOString().split('T')[0], ...(selectedScoring === 'h2h' ? { scoring_mode: 'h2h' } : {}), ...(parseInt(document.getElementById('tradesPerWeek').value) !== 2 ? { trades_per_week: parseInt(document.getElementById('tradesPerWeek').value) } : {}), ...(parseInt(document.getElementById('faPerWeek').value) !== 2 ? { fa_per_week: parseInt(document.getElementById('faPerWeek').value) } : {}) });
     // Add creator as first member
-    const member = await sbPost('bullpen_members', { league_code: currentCode, name: manager, user_id: uid, starters: [], bench: [], score: 0, trades_left: 2 });
+    const member = await sbPost('bullpen_members', { league_code: currentCode, name: manager, user_id: uid, starters: [], bench: [], score: 0, trades_left: parseInt(document.getElementById('tradesPerWeek').value) });
     
     localStorage.setItem('bullpen_my_league', currentCode);
     localStorage.setItem('bullpen_my_name', manager);
@@ -1400,7 +1404,7 @@ async function joinLeague() {
     if(members.length >= league.max_players) { btn.textContent = 'Join League →'; btn.disabled = false; alert('This league is full!'); return; }
 
     // Add member
-    const member = await sbPost('bullpen_members', { league_code: code, name, user_id: uid, starters: [], bench: [], score: 0, trades_left: 2 });
+    const member = await sbPost('bullpen_members', { league_code: code, name, user_id: uid, starters: [], bench: [], score: 0, trades_left: (league.trades_per_week ?? 2) });
     localStorage.setItem('bullpen_my_league', code);
     localStorage.setItem('bullpen_my_name', name);
     localStorage.setItem('bullpen_my_member_id', member[0]?.id || '');

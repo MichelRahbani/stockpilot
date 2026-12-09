@@ -965,7 +965,7 @@ function showLeagueRules(){
     ]);
   }
   html+=sec('Moves',[
-    'You get 2 trades and 2 free agency moves each week. They refill when the week resets.',
+    'You get '+tradeCap()+' trade'+(tradeCap()===1?'':'s')+' and '+faCap()+' free agency move'+(faCap()===1?'':'s')+' each week (the commissioner sets this). They refill when the week resets.',
     'Swapping between your starters and your bench is free and unlimited.'
   ]);
   html+=sec('Winning the season',[
@@ -1426,16 +1426,16 @@ function renderRoster(){
   body.innerHTML=html;
 
   // Moves display
-  const faLeft=myMember.fa_moves??2;
-  const tradesLeft=myMember.trades_left??2;
+  const faLeft=myMember.fa_moves??faCap();
+  const tradesLeft=myMember.trades_left??tradeCap();
   if(isFpl){
     document.getElementById('movesLabel').textContent='Free Agency Moves';
-    document.getElementById('movesCount').textContent=faLeft+' / 2';
+    document.getElementById('movesCount').textContent=faLeft+' / '+faCap();
     document.getElementById('movesSub').textContent='Bench swaps unlimited · FA pickups limited';
     document.getElementById('swapBtn').textContent='⇄ Swap (Free)';
   }else{
     document.getElementById('movesLabel').textContent='Weekly Moves';
-    document.getElementById('movesCount').textContent=tradesLeft+' / 2';
+    document.getElementById('movesCount').textContent=tradesLeft+' / '+tradeCap();
     document.getElementById('movesSub').textContent='Swaps + FA count · Extra = -5% penalty';
   }
   document.getElementById('swapBtn').disabled=false;
@@ -1453,7 +1453,7 @@ function quickSwap(ticker){swapOut=ticker;openSwap();}
 function openSwap(){
   if(!myMember)return;
   const isFpl=league&&league.format==='fpl';
-  const tradesLeft=myMember.trades_left??2;
+  const tradesLeft=myMember.trades_left??tradeCap();
   const warn=document.getElementById('swapWarning');
 
   if(!isFpl&&tradesLeft===0){warn.style.display='block';warn.textContent='⚠️ No moves left this week. Confirming costs -5% from your score.';}
@@ -1499,7 +1499,7 @@ async function confirmSwap(){
   if(oIdx===-1||iIdx===-1){showToast('Swap error','err');btn.textContent='Confirm Swap';btn.disabled=false;return;}
   starters[oIdx]=swapIn;bench[iIdx]=swapOut;
 
-  const tradesLeft=myMember.trades_left??2;
+  const tradesLeft=myMember.trades_left??tradeCap();
   let newTrades=tradesLeft,newScore=myMember.score;
   if(!isFpl){
     newTrades=Math.max(0,tradesLeft-1);
@@ -1518,7 +1518,7 @@ async function confirmSwap(){
 function quickFA(ticker){faDropTicker=ticker;openFA();}
 function openFA(){
   if(!myMember)return;
-  const faLeft=myMember.fa_moves??2;
+  const faLeft=myMember.fa_moves??faCap();
   const warn=document.getElementById('faWarning');
   if(faLeft===0){warn.style.display='block';warn.textContent='⚠️ No FA moves left this week. Confirming costs -5% from your score.';}
   else{warn.style.display='none';}
@@ -2051,7 +2051,7 @@ async function confirmFA(){
   btn.textContent='Saving...';btn.disabled=true;
   const starters=[...(myMember.starters||[])];
   const bench=[...(myMember.bench||[])];
-  const faLeft=myMember.fa_moves??2;
+  const faLeft=myMember.fa_moves??faCap();
   let newFA=Math.max(0,faLeft-1);
   let newScore=myMember.score;
   if(faLeft===0)newScore=parseFloat((newScore-5).toFixed(2));
@@ -2285,6 +2285,12 @@ setInterval(updateScores,60000);
         <option value="club">Club / Casual</option>
         <option value="classroom">Classroom</option>
       </select>
+      <div class="mlabel" style="margin:16px 0 8px">Weekly moves per player</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px">
+        <div><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Trades per week</div><select id="editTrades" class="fa-input" style="width:100%"></select></div>
+        <div><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Free agency moves per week</div><select id="editFA" class="fa-input" style="width:100%"></select></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:16px">Applies from the next reset. Extra moves past the limit cost -5% as usual.</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:20px">Classroom leagues let the commissioner grade discussion posts. Club leagues don't - it's not appropriate for a club president to grade peers.</div>
       <div style="background:rgba(255,23,68,0.06);border:1px solid rgba(255,23,68,0.2);border-radius:6px;padding:16px;margin-top:4px">
         <div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:8px">Commissioner Actions</div>
@@ -2304,6 +2310,8 @@ setInterval(updateScores,60000);
 <script>
 function openManageLeague(){
   if(!league)return;
+  ['editTrades','editFA'].forEach(function(id){var el=document.getElementById(id);if(!el.options.length){for(var i=0;i<=10;i++){var o=document.createElement('option');o.value=i;o.textContent=i;el.appendChild(o);}}});
+  document.getElementById('editTrades').value=tradeCap();document.getElementById('editFA').value=faCap();
   document.getElementById('editLeagueName').value=league.name;
   document.getElementById('editMaxPlayers').value=league.max_players;
   document.getElementById('editLeagueType').value=isClassroomLeague()?'classroom':'club';
@@ -2318,6 +2326,11 @@ async function saveLeagueSettings(){
   try{
     await sbPatch('bullpen_leagues',`code=eq.${leagueCode}`,{name,max_players:maxPlayers,league_type:leagueType});
     league.name=name;league.max_players=maxPlayers;league.league_type=leagueType;
+    const tp=parseInt(document.getElementById('editTrades').value,10),fp=parseInt(document.getElementById('editFA').value,10);
+    if(tp!==tradeCap()||fp!==faCap()){
+      try{await sbPatch('bullpen_leagues',`code=eq.${leagueCode}`,{trades_per_week:tp,fa_per_week:fp});league.trades_per_week=tp;league.fa_per_week=fp;renderRoster();}
+      catch(e){showToast('Name saved, but move limits need the database update first','err');}
+    }
     document.getElementById('leagueName').textContent='🏟️ '+name;
     document.getElementById('memberCount').textContent=members.length+' / '+maxPlayers;
     document.getElementById('manageModal').classList.remove('open');
@@ -2343,14 +2356,16 @@ async function confirmDeleteLeague(){
   }
 }
 
+function tradeCap(){var v=league&&league.trades_per_week;return (v===null||v===undefined)?2:v;}
+function faCap(){var v=league&&league.fa_per_week;return (v===null||v===undefined)?2:v;}
 async function resetWeeklyMoves(){
   if(!confirm('Reset weekly moves for all members?'))return;
   try{
     for(const m of members){
-      await sbPatch('bullpen_members',`id=eq.${m.id}`,{trades_left:2,fa_moves:2});
-      m.trades_left=2;m.fa_moves=2;
+      await sbPatch('bullpen_members',`id=eq.${m.id}`,{trades_left:tradeCap(),fa_moves:faCap()});
+      m.trades_left=tradeCap();m.fa_moves=faCap();
     }
-    if(myMember){myMember.trades_left=2;myMember.fa_moves=2;}
+    if(myMember){myMember.trades_left=tradeCap();myMember.fa_moves=faCap();}
     renderRoster();
     showToast('Weekly moves reset for everyone!','ok');
   }catch(e){showToast('Reset failed','err');}
