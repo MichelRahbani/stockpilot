@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><title>My leagues</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/play/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/play/app.css"><script src="/play/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script>
+<!doctype html><html lang="en"><head><title>My leagues</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/app/app.css"><script src="/app/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script>
 <style>
 header{display:flex;align-items:center;justify-content:space-between;padding:22px 18px 12px}
 .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#00e676,#00bfa5);color:#00180c;font-weight:800;display:flex;align-items:center;justify-content:center;border:0;font-size:16px;cursor:pointer}
@@ -22,11 +22,11 @@ function $(i){return document.getElementById(i);}
 var name=localStorage.getItem('supabase_name')||'Player';
 $('av').textContent=name.charAt(0).toUpperCase();$('who').textContent=name;
 $('av').onclick=function(){var m=$('menu');m.style.display=m.style.display==='block'?'none':'block';};
-function out(){BPA.signOut();location.replace('/play/');}
+function out(){BPA.signOut();location.replace('/app/');}
 function remember(code,id,nm){try{localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_member_id',String(id));localStorage.setItem('bullpen_my_name',nm);sessionStorage.setItem('bp_app','1');}catch(e){}}
 async function load(){
   var t=await BPA.fresh();
-  if(!t){location.replace('/play/signin.html?mode=in');return;}
+  if(!t){location.replace('/app/signin.html?mode=in');return;}
   var uid=BPA.uid(),list=$('list');
   try{
     var mem=await BPA.get('bullpen_members?user_id=eq.'+uid+'&select=id,league_code,name,season_points');

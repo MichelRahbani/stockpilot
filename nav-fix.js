@@ -13,7 +13,7 @@ if(!window.__atobFixed){
   // Same page whether it is opened as /dashboard or /dashboard.html
   var path = window.location.pathname.replace(/\.html$/, '') || '/';
   var isDark = path.startsWith('/trade') || path.startsWith('/cockpit');
-  var isApp  = path.startsWith('/app') || /-workspace$/.test(path) || path === '/dashboard' || /^\/(marketing|marketing-lab|risk|risk-lab|ops|ops-lab|startups|startup-lab)$/.test(path);
+  var isApp  = path.startsWith('/app') || path.startsWith('/stockpilot-app') || /-workspace$/.test(path) || path === '/dashboard' || /^\/(marketing|marketing-lab|risk|risk-lab|ops|ops-lab|startups|startup-lab)$/.test(path);
   // A workspace counts as its section (/budget-workspace highlights Budget)
   var section = path.replace(/-workspace$/, '');
   if (/^\/(accounting|supply-chain)/.test(path)) section = '/budget';

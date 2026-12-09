@@ -15,6 +15,6 @@
   status = 200
 
 [[redirects]]
-  from = "/app"
-  to = "/app.html"
+  from = "/stockpilot-app"
+  to = "/stockpilot-app.html"
   status = 200

@@ -2,7 +2,7 @@
   "name": "Bullpen",
   "short_name": "Bullpen",
   "description": "Fantasy football played with stocks.",
-  "start_url": "/play/",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#080c10",
