@@ -5,6 +5,7 @@
 
 <!-- Google Analytics -->
 <script src="/bullpen-shared.js"></script>
+<script src="/league-actions.js"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TZLSC36Y26"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -1195,10 +1196,11 @@ async function openMyLeagues(){
         }catch(e){}
       }
       const seen = {};
-      const rows = await Promise.all(memberships.filter(function(m){ if(seen[m.league_code]) return false; seen[m.league_code] = 1; return true; }).map(function(m){
+      const ms = memberships.filter(function(m){ if(seen[m.league_code]) return false; seen[m.league_code] = 1; return true; });
+      const rows = await Promise.all(ms.map(function(m){
         return getList('bullpen_leagues?code=eq.'+encodeURIComponent(m.league_code)).catch(function(){ failed++; return []; });
       }));
-      rows.forEach(function(l){ if(l[0]) items.push({type:'League', icon:'🏈', name:l[0].name, code:l[0].code, url:'/bullpen-league.html?code='+l[0].code}); });
+      rows.forEach(function(l, i){ if(l[0]) items.push({type:'League', icon:'🏈', name:l[0].name, code:l[0].code, url:'/bullpen-league.html?code='+l[0].code, memberId:ms[i].id, myName:ms[i].name, commish:l[0].commissioner_name===ms[i].name, ended:!!(l[0].season_end && new Date(l[0].season_end).getTime() < Date.now())}); });
     }),
     // Team Mode
     safe(async function(){
@@ -1237,16 +1239,38 @@ async function openMyLeagues(){
     return;
   }
 
-  list.innerHTML = items.map(it => `
-    <a href="${it.url}" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:6px;border:1px solid var(--border);margin-bottom:8px;text-decoration:none;color:var(--text)">
+  window._bpItems = items;
+  const row = function(it, idx){
+    const actions = it.type === 'League' ? `<div style="display:flex;gap:14px;padding:0 4px 10px 48px;font-size:12px;margin-top:-4px"><a href="#" onclick="bpLeaveLeague(${idx});return false" style="color:var(--muted);text-decoration:underline">Leave</a>${it.commish ? `<a href="#" onclick="bpDeleteLeague(${idx});return false" style="color:var(--red);text-decoration:underline">Delete</a>` : ''}</div>` : '';
+    return `
+    <a href="${it.url}" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:6px;border:1px solid var(--border);margin-bottom:${actions ? '4px' : '8px'};text-decoration:none;color:var(--text);${it.ended ? 'opacity:.8' : ''}">
       <div style="font-size:22px">${it.icon}</div>
       <div style="flex:1">
-        <div style="font-weight:700;font-size:14px">${escapeHtml(String(it.name))}</div>
+        <div style="font-weight:700;font-size:14px">${escapeHtml(String(it.name))}${it.ended ? ' <span style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:1px 5px;margin-left:6px">FINAL</span>' : ''}</div>
         <div style="font-size:12px;color:var(--muted)">${it.type} · Code: ${it.code}</div>
       </div>
       <div style="color:var(--muted)">→</div>
-    </a>
-  `).join('') + (failed ? '<div style="text-align:center;font-size:12px;color:var(--muted);padding:6px">Some competitions did not load.</div>'+retry : '');
+    </a>${actions}`;
+  };
+  const active = [], finished = [];
+  items.forEach(function(it, idx){ (it.ended ? finished : active).push(row(it, idx)); });
+  list.innerHTML = active.join('')
+    + (finished.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--muted);font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:8px 2px">Completed leagues (${finished.length})</summary>${finished.join('')}</details>` : '')
+    + (failed ? '<div style="text-align:center;font-size:12px;color:var(--muted);padding:6px">Some competitions did not load.</div>'+retry : '');
+}
+async function bpLeaveLeague(i){
+  const it = (window._bpItems||[])[i]; if(!it) return;
+  const r = await BPL.leave(it.code, it.memberId, it.myName, it.name);
+  if(r === 'cancelled') return;
+  if(r.indexOf('error:') === 0){ alert(r.slice(6).trim()); return; }
+  openMyLeagues();
+}
+async function bpDeleteLeague(i){
+  const it = (window._bpItems||[])[i]; if(!it) return;
+  const r = await BPL.remove(it.code, it.name);
+  if(r === 'cancelled') return;
+  if(r.indexOf('error:') === 0){ alert(r.slice(6).trim()); return; }
+  openMyLeagues();
 }
 function closeMyLeagues(){ document.getElementById('myLeaguesModal').classList.remove('open'); }
 

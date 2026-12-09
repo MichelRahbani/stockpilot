@@ -10,10 +10,17 @@ header{display:flex;align-items:center;justify-content:space-between;padding:22p
 .lc .r b{display:block;color:var(--text);font-size:18px;font-family:ui-monospace,monospace;margin-top:2px}
 .acts{display:flex;gap:10px;margin-top:4px}.acts .btn{font-size:14px;padding:13px}
 .empty{text-align:center;color:var(--muted);padding:40px 16px;line-height:1.6}
+.lw{position:relative}.dots{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--muted);font-size:22px;letter-spacing:1px;cursor:pointer}
+.lc.done{opacity:.8}.fin{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:middle}
+.sec{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:var(--muted);font:600 12px var(--sp-font-sans,system-ui);letter-spacing:1px;text-transform:uppercase;padding:10px 2px;cursor:pointer}
+.sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;align-items:flex-end}.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:480px;margin:0 auto;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.sheet .h{font-size:13px;color:var(--muted);padding:4px 6px 10px}.sheet button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:600 16px var(--sp-font-sans,system-ui);padding:16px 6px;cursor:pointer}.sheet button.red{color:var(--red)}.sheet button.x{text-align:center;color:var(--muted)}
 #menu{display:none;position:absolute;right:16px;top:64px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:5;min-width:190px}#menu a,#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:12px;border-radius:8px;cursor:pointer}
-</style></head><body><div class="wrap">
+</style><script src="/league-actions.js"></script></head><body><div class="wrap">
 <header><div class="sport" style="font-weight:800;font-size:34px;letter-spacing:1px;line-height:1">My Leagues</div><button class="av" id="av" aria-label="Account menu">M</button></header>
 <div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="League options"><div class="h" id="sheetTitle"></div><button id="shLeave">Leave league</button><button class="red" id="shDel" style="display:none">Delete league</button><button class="x" id="shX">Cancel</button></div></div>
 <div class="list" id="list"><div class="empty">Loading your leagues...</div></div>
 </div>
 <script>
@@ -34,22 +41,42 @@ async function load(){
     var html='';
     if(mem.length){
       var codes=mem.map(function(m){return encodeURIComponent(m.league_code);}).join(',');
-      var res=await Promise.all([BPA.get('bullpen_leagues?code=in.('+codes+')&select=code,name,format,scoring_mode,current_week,max_players'),BPA.get('bullpen_members?league_code=in.('+codes+')&select=league_code')]);
+      var res=await Promise.all([BPA.get('bullpen_leagues?code=in.('+codes+')&select=code,name,format,scoring_mode,current_week,max_players,commissioner_name,season_end'),BPA.get('bullpen_members?league_code=in.('+codes+')&select=league_code')]);
       var lgs={};(res[0]||[]).forEach(function(l){lgs[l.code]=l;});
       var cnt={};(res[1]||[]).forEach(function(m){cnt[m.league_code]=(cnt[m.league_code]||0)+1;});
+      var act='',done='',now=Date.now();
       mem.forEach(function(m){
         var l=lgs[m.league_code];if(!l)return;
+        var ended=!!(l.season_end&&new Date(l.season_end).getTime()<now);
         var fmt=(l.format==='nfl'?'NFL style':'FPL style')+' · '+(l.scoring_mode==='h2h'?'Head to head':'Points');
-        html+='<a class="lc" href="/bullpen-league.html?code='+encodeURIComponent(l.code)+'&mid='+m.id+'&app=1" data-c="'+esc(l.code)+'" data-i="'+m.id+'" data-n="'+esc(m.name)+'">'
-          +'<div class="n sport">'+esc(l.name)+'</div><div class="s">'+esc(fmt)+'</div>'
-          +'<div class="r"><div>Week<b>'+(l.current_week||1)+'</b></div><div>Teams<b>'+(cnt[l.code]||1)+(l.max_players?' / '+l.max_players:'')+'</b></div><div>Season pts<b>'+(m.season_points||0)+'</b></div></div></a>';
+        var card='<div class="lw"><a class="lc'+(ended?' done':'')+'" href="/bullpen-league.html?code='+encodeURIComponent(l.code)+'&mid='+m.id+'&app=1" data-c="'+esc(l.code)+'" data-i="'+m.id+'" data-n="'+esc(m.name)+'">'
+          +'<div class="n sport" style="padding-right:40px">'+esc(l.name)+(ended?'<span class="fin">FINAL</span>':'')+'</div><div class="s">'+esc(fmt)+'</div>'
+          +'<div class="r"><div>Week<b>'+(l.current_week||1)+'</b></div><div>Teams<b>'+(cnt[l.code]||1)+(l.max_players?' / '+l.max_players:'')+'</b></div><div>Season pts<b>'+(m.season_points||0)+'</b></div></div></a>'
+          +'<button class="dots" aria-label="Options for '+esc(l.name)+'" data-c="'+esc(l.code)+'" data-i="'+m.id+'" data-n="'+esc(m.name)+'" data-l="'+esc(l.name)+'" data-commish="'+(l.commissioner_name===m.name?'1':'')+'">&#8942;</button></div>';
+        if(ended) done+=card; else act+=card;
       });
+      html=act;
+      if(done) html+='<button class="sec" id="doneBtn" aria-expanded="false"><span>Completed leagues</span><span id="doneArrow">Show</span></button><div id="doneList" style="display:none;flex-direction:column;gap:12px">'+done+'</div>';
     }
     html=(html||'<div class="empty">You are not in a league yet.<br>Join one with a code, or start your own.</div>')
       +'<div class="acts"><a class="btn" href="/bullpen.html?app=1">Create league</a><a class="btn ghost" href="/bullpen.html?app=1">Join with code</a></div>';
     list.innerHTML=html;
     list.querySelectorAll('.lc').forEach(function(a){a.addEventListener('click',function(){remember(a.dataset.c,a.dataset.i,a.dataset.n);});});
+    list.querySelectorAll('.dots').forEach(function(b){b.addEventListener('click',function(){openSheet(b.dataset);});});
+    var db=$('doneBtn'); if(db) db.addEventListener('click',function(){var d=$('doneList'),open=d.style.display==='none';d.style.display=open?'flex':'none';$('doneArrow').textContent=open?'Hide':'Show';db.setAttribute('aria-expanded',open);});
   }catch(e){list.innerHTML='<div class="empty">Could not load your leagues.<br><a href="#" onclick="load();return false" style="color:var(--green)">Try again</a></div>';}
 }
+var cur=null;
+function openSheet(d){cur=d;$('sheetTitle').textContent=d.l;$('shDel').style.display=d.commish?'block':'none';$('sheetBg').classList.add('open');}
+function closeSheet(){$('sheetBg').classList.remove('open');}
+$('shX').onclick=closeSheet;$('sheetBg').addEventListener('click',function(e){if(e.target===this)closeSheet();});
+async function runAct(kind){
+  var d=cur;closeSheet();if(!d)return;
+  var res=kind==='del'?await BPL.remove(d.c,d.l):await BPL.leave(d.c,d.i,d.n,d.l);
+  if(res==='cancelled')return;
+  if(res.indexOf('error:')===0){alert(res.slice(6).trim());return;}
+  load();
+}
+$('shLeave').onclick=function(){runAct('leave');};$('shDel').onclick=function(){runAct('del');};
 load();
 </script></body></html>
