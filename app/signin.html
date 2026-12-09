@@ -3,11 +3,11 @@
 <h1 class="sport" id="ttl" style="margin:0;font-weight:800;font-size:40px;line-height:1">Create your account</h1>
 <p id="sub" style="margin:8px 0 22px;font-size:14px;color:var(--muted);line-height:1.5">Draft stocks, face your friends head to head, and climb the league.</p>
 <div id="msg" class="msg"></div>
-<form id="f" onsubmit="return go(event)" novalidate>
+<form id="f" onsubmit="return submitForm(event)" novalidate>
 <div class="field" id="nameF"><label for="nm">Display name</label><input id="nm" autocomplete="nickname" placeholder="How your team shows up"></div>
 <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@school.edu"></div>
 <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
-<button class="btn" id="go" type="submit" style="margin-top:6px">Create account</button></form>
+<button class="btn" id="submitBtn" type="submit" style="margin-top:6px">Create account</button></form>
 <div style="text-align:center;margin-top:18px;font-size:14px;color:var(--muted)"><span id="alt">Already have an account?</span> <a href="#" id="swap" style="color:var(--green);font-weight:700">Sign in</a></div>
 <div style="text-align:center;margin-top:12px"><a href="#" id="fg" style="font-size:12px;color:var(--muted);text-decoration:underline">Forgot password?</a></div>
 </div>
@@ -15,18 +15,18 @@
 var mode=(new URLSearchParams(location.search).get('mode')==='in')?'in':'up';
 function $(i){return document.getElementById(i);}
 function show(t,k){var m=$('msg');m.textContent=t;m.className='msg '+k;}
-function paint(){var up=mode==='up';$('ttl').textContent=up?'Create your account':'Welcome back';$('sub').textContent=up?'Draft stocks, face your friends head to head, and climb the league.':'Sign in with the account you use on StockPilot.';$('nameF').style.display=up?'':'none';$('go').textContent=up?'Create account':'Sign in';$('alt').textContent=up?'Already have an account?':'New here?';$('swap').textContent=up?'Sign in':'Create account';$('pw').autocomplete=up?'new-password':'current-password';$('msg').className='msg';}
+function paint(){var up=mode==='up';$('ttl').textContent=up?'Create your account':'Welcome back';$('sub').textContent=up?'Draft stocks, face your friends head to head, and climb the league.':'Sign in with the account you use on StockPilot.';$('nameF').style.display=up?'':'none';$('submitBtn').textContent=up?'Create account':'Sign in';$('alt').textContent=up?'Already have an account?':'New here?';$('swap').textContent=up?'Sign in':'Create account';$('pw').autocomplete=up?'new-password':'current-password';$('msg').className='msg';}
 $('swap').onclick=function(e){e.preventDefault();mode=mode==='up'?'in':'up';paint();};
 async function post(path,body){var r=await fetch(BPA.URL+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:BPA.KEY},body:JSON.stringify(body)});return r.json();}
-async function go(e){
+async function submitForm(e){
   e.preventDefault();
   var email=$('em').value.trim(),pass=$('pw').value,name=$('nm').value.trim();
   if(!email||!pass){show('Enter your email and password.','err');return false;}
   if(mode==='up'&&(!name||pass.length<6)){show('Add a name and a password with at least 6 characters.','err');return false;}
-  $('go').disabled=true;show(mode==='up'?'Creating account...':'Signing in...','ok');
+  $('submitBtn').disabled=true;show(mode==='up'?'Creating account...':'Signing in...','ok');
   try{
     var d=mode==='up'?await post('/auth/v1/signup',{email:email,password:pass}):await post('/auth/v1/token?grant_type=password',{email:email,password:pass});
-    if(!d.access_token){show((d.error&&d.error.message)||d.msg||d.error_description||(mode==='up'?'Could not create the account. Try a different email, or sign in if you already have one.':'Wrong email or password.'),'err');$('go').disabled=false;return false;}
+    if(!d.access_token){show((d.error&&d.error.message)||d.msg||d.error_description||(mode==='up'?'Could not create the account. Try a different email, or sign in if you already have one.':'Wrong email or password.'),'err');$('submitBtn').disabled=false;return false;}
     BPA.store(d);localStorage.setItem('supabase_email',email);
     localStorage.setItem('supabase_name',mode==='up'?name:email.split('@')[0]);
     if(mode==='in'&&d.user){
@@ -38,7 +38,7 @@ async function go(e){
       }catch(x){}
     }
     location.replace('/app/leagues.html');
-  }catch(x){show('Something went wrong. Check your connection and try again.','err');$('go').disabled=false;}
+  }catch(x){show('Something went wrong. Check your connection and try again.','err');$('submitBtn').disabled=false;}
   return false;
 }
 $('fg').onclick=async function(e){e.preventDefault();var em=$('em').value.trim();if(!em){show('Type your email above first.','err');return;}
