@@ -213,7 +213,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 <meta name="apple-mobile-web-app-title" content="StockPilot"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}</script>
-</head>
+<script src="/moderation.js"></script><script src="/pfp.js"></script></head>
 <body>
 
 <nav class="nav">
@@ -1345,7 +1345,7 @@ function renderMembers(){
     const hasDraft=m.starters&&m.starters.length>0;
     const kickBtn=isCommissioner&&!isMe?`<button class="kick-btn" onclick="kickMember('${m.id}','${m.name.replace(/'/g,'')}')" title="Kick from league">Kick</button>`:'';
     return `<div class="member-row">
-      <div class="m-avatar" style="background:${colors[i%colors.length]}">${m.name.charAt(0).toUpperCase()}</div>
+      <div class="m-avatar" data-pfp="${m.user_id||''}" style="background:${colors[i%colors.length]}">${m.name.charAt(0).toUpperCase()}</div>
       <div class="m-name">${escapeHtml(m.name)}${isMe?'<span class="you">(you)</span>':''}${isComm?'<span class="commissioner">👑 commish</span>':''}</div>
       <div class="m-status ${hasDraft?'drafted':'pending'}">${hasDraft?'✓':'⏳'}</div>
       ${kickBtn}

@@ -17,9 +17,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:22p
 .sheet{width:100%;max-width:480px;margin:0 auto;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .sheet .h{font-size:13px;color:var(--muted);padding:4px 6px 10px}.sheet button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:600 16px var(--sp-font-sans,system-ui);padding:16px 6px;cursor:pointer}.sheet button.red{color:var(--red)}.sheet button.x{text-align:center;color:var(--muted)}
 #menu{display:none;position:absolute;right:16px;top:64px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:5;min-width:190px}#menu a,#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:12px;border-radius:8px;cursor:pointer}
-</style><script src="/league-actions.js"></script></head><body><div class="wrap">
+</style><script src="/league-actions.js"></script><script src="/moderation.js"></script><script src="/pfp.js"></script></head><body><div class="wrap">
 <header><div class="sport" style="font-weight:800;font-size:34px;letter-spacing:1px;line-height:1">My Leagues</div><button class="av" id="av" aria-label="Account menu">M</button></header>
-<div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button></div>
+<div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><button id="ph" type="button">Change profile photo</button><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="League options"><div class="h" id="sheetTitle"></div><button id="shLeave">Leave league</button><button class="red" id="shDel" style="display:none">Delete league</button><button class="x" id="shX">Cancel</button></div></div>
 <div class="list" id="list"><div class="empty">Loading your leagues...</div></div>
 </div>
@@ -29,6 +29,9 @@ function $(i){return document.getElementById(i);}
 var name=localStorage.getItem('supabase_name')||'Player';
 $('av').textContent=name.charAt(0).toUpperCase();$('who').textContent=name;
 $('av').onclick=function(){var m=$('menu');m.style.display=m.style.display==='block'?'none':'block';};
+$('ph').onclick=async function(){try{$('menu').style.display='none';var r=await SPPfp.pick();if(r)setMe();}catch(e){alert(e&&e.message?e.message:'Could not update your photo');}};
+function setMe(){var u=BPA.uid();if(u){$('av').setAttribute('data-pfp',u);SPPfp.refresh();}}
+setTimeout(setMe,50);
 function out(){BPA.signOut();location.replace('/app/');}
 function remember(code,id,nm){try{localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_member_id',String(id));localStorage.setItem('bullpen_my_name',nm);sessionStorage.setItem('bp_app','1');}catch(e){}}
 async function load(){

@@ -263,7 +263,7 @@ async function runSearch(opts){
   const seen = {}, people = [];
   (Array.isArray(res[0]) ? res[0] : []).forEach(function(r){ if(!seen[r.user_id] && r.user_id !== myId()){ seen[r.user_id] = 1; people.push(r); } });
   if(people.length) h += '<div class="sec">People</div>' + people.slice(0, 8).map(function(r){
-    return '<div class="frow">'+avatar(r.author_name)+'<div class="fn" data-dm="'+r.user_id+'" data-n="'+escapeHtml(r.author_name)+'">'+escapeHtml(r.author_name)+'</div></div>';
+    return '<div class="frow">'+avatar(r.author_name,'',r.user_id)+'<div class="fn" data-dm="'+r.user_id+'" data-n="'+escapeHtml(r.author_name)+'">'+escapeHtml(r.author_name)+'</div></div>';
   }).join('');
   const ps = Array.isArray(res[1]) ? res[1] : [];
   if(ps.length) h += '<div class="sec">Posts</div>' + ps.map(function(p){
@@ -314,7 +314,7 @@ async function openLeadersView(){
   }
   h += '<div class="sec">Top callers</div>';
   h += ranked.length ? ranked.slice(0, 25).map(function(a, i){
-    return '<div class="lrow'+(a.uid === me ? ' me' : '')+'"><div class="rk">'+(i+1)+'</div>'+avatar(a.name, 'sm')+'<div class="ln" data-dm="'+a.uid+'" data-n="'+escapeHtml(a.name)+'">'+escapeHtml(a.name)+'<small>'+a.w+' of '+a.n+' calls right</small></div><div class="lw">'+Math.round(a.w/a.n*100)+'%<small>avg '+(a.sum/a.n>=0?'+':'')+(a.sum/a.n).toFixed(1)+'%</small></div></div>';
+    return '<div class="lrow'+(a.uid === me ? ' me' : '')+'"><div class="rk">'+(i+1)+'</div>'+avatar(a.name, 'sm', a.uid)+'<div class="ln" data-dm="'+a.uid+'" data-n="'+escapeHtml(a.name)+'">'+escapeHtml(a.name)+'<small>'+a.w+' of '+a.n+' calls right</small></div><div class="lw">'+Math.round(a.w/a.n*100)+'%<small>avg '+(a.sum/a.n>=0?'+':'')+(a.sum/a.n).toFixed(1)+'%</small></div></div>';
   }).join('') : '<div class="empty"><b>No one on the board yet</b>The first calls are scored 7 days after they are posted. Post a Bull or Bear take now to get on it.</div>';
   const recent = rows.slice(0, 12);
   if(recent.length) h += '<div class="sec">Recently scored</div>' + recent.map(function(c){
@@ -377,7 +377,7 @@ renderProfile = function(){
   let joined = ''; if(st && st.joined){ try{ joined = 'Joined ' + new Date(st.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); }catch(e){} }
   const rel = prof.self ? '' : fr ? 'Friends' : f ? 'You follow them' : m ? 'Follows you' : '';
   const sub = [joined, rel].filter(Boolean).join(' · ');
-  let h = '<div class="ph"><div class="big">' + avatar(prof.name) + '</div><h2>' + escapeHtml(prof.name) + '</h2>' + (sub ? '<div class="sub">' + escapeHtml(sub) + '</div>' : '');
+  let h = '<div class="ph"><div class="big">' + avatar(prof.name, '', prof.id) + (prof.self ? '<button class="pfpbtn" onclick="profPhoto()" aria-label="Change photo">Change photo</button>' : '') + '</div><h2>' + escapeHtml(prof.name) + '</h2>' + (sub ? '<div class="sub">' + escapeHtml(sub) + '</div>' : '');
   if(prof.bio) h += '<div class="bio">' + escapeHtml(prof.bio) + '</div>';
   else if(prof.self) h += '<div class="bio" style="color:var(--muted)">Add a short bio so people know what you trade.</div>';
   if(prof.tickers.length) h += '<div class="chips">' + prof.tickers.map(function(t){ return '<span data-tk="' + escapeHtml(t) + '">$' + escapeHtml(t) + '</span>'; }).join('') + '</div>';
@@ -413,6 +413,10 @@ async function profSave(){
   if(r.ok || r.status === 201 || r.status === 204){ prof.bio = bio; prof.tickers = tickers; prof.editing = false; renderProfile(); toast('Profile saved'); return; }
   let msg = 'Could not save your profile'; try{ const j = await r.json(); if(j && j.message) msg = j.message; }catch(e){}
   toast(msg, true);
+}
+async function profPhoto(){
+  try{ const r = await SPPfp.pick(); if(r) toast('Photo updated'); }
+  catch(e){ toast(e && e.message ? e.message : 'Could not update your photo', true); }
 }
 function profShare(){ if(!prof) return; ckCopy(ckBase() + '#u=' + prof.id); toast('Profile link copied'); }
 
@@ -473,7 +477,7 @@ function showOnboard(){
   const card = document.getElementById('obCard');
   card.innerHTML = '<button class="x" onclick="obClose()">&times;</button><h3>Welcome to the Cockpit</h3><div class="st" style="margin-bottom:6px">Debate stocks with other students. Tag a stock like $NVDA, call it Bull or Bear, and we score your call 7 days later.</div>'
     + '<div class="sec" style="margin:14px 0 0">Pick stocks you care about</div><div class="obchips">'+OB_TICKERS.map(function(t){ return '<button type="button" data-ob="'+t+'" class="'+(obPicks.indexOf(t) >= 0 ? 'on' : '')+'">$'+t+'</button>'; }).join('')+'</div>'
-    + (people.length ? '<div class="sec" style="margin:0 0 6px">People to follow</div>'+people.map(function(p){ return '<div class="frow" id="obp_'+p.user_id+'">'+avatar(p.author_name)+'<div class="fn">'+escapeHtml(p.author_name)+'</div><div class="fb"><button class="btn2 sm g" data-obf="'+p.user_id+'" data-n="'+escapeHtml(p.author_name)+'">Follow</button></div></div>'; }).join('') : '')
+    + (people.length ? '<div class="sec" style="margin:0 0 6px">People to follow</div>'+people.map(function(p){ return '<div class="frow" id="obp_'+p.user_id+'">'+avatar(p.author_name,'',p.user_id)+'<div class="fn">'+escapeHtml(p.author_name)+'</div><div class="fb"><button class="btn2 sm g" data-obf="'+p.user_id+'" data-n="'+escapeHtml(p.author_name)+'">Follow</button></div></div>'; }).join('') : '')
     + '<div class="acts" style="margin-top:16px;justify-content:flex-end"><button class="btn2" onclick="obClose()">Skip</button><button class="btn2 g" onclick="obDone()">Done</button></div>';
   document.getElementById('obModal').classList.add('open');
 }
