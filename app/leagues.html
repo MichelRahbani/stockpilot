@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><title>My leagues</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/app/app.css"><script src="/app/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 18px 12px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#00e676,#00bfa5);color:#00180c;font-weight:800;display:flex;align-items:center;justify-content:center;border:0;font-size:16px;cursor:pointer}
+.list{padding:4px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.lc{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.lc:active{border-color:var(--green)}
+.lc .n{font-size:22px;font-weight:800;line-height:1.05}.lc .s{font-size:12px;color:var(--muted);margin-top:5px}
+.lc .r{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.lc .r b{display:block;color:var(--text);font-size:18px;font-family:ui-monospace,monospace;margin-top:2px}
+.acts{display:flex;gap:10px;margin-top:4px}.acts .btn{font-size:14px;padding:13px}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;line-height:1.6}
+#menu{display:none;position:absolute;right:16px;top:64px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:5;min-width:190px}#menu a,#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:12px;border-radius:8px;cursor:pointer}
+</style></head><body><div class="wrap">
+<header><div class="sport" style="font-weight:800;font-size:34px;letter-spacing:1px;line-height:1">My Leagues</div><button class="av" id="av" aria-label="Account menu">M</button></header>
+<div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button></div>
+<div class="list" id="list"><div class="empty">Loading your leagues...</div></div>
+</div>
+<script>
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+function $(i){return document.getElementById(i);}
+var name=localStorage.getItem('supabase_name')||'Player';
+$('av').textContent=name.charAt(0).toUpperCase();$('who').textContent=name;
+$('av').onclick=function(){var m=$('menu');m.style.display=m.style.display==='block'?'none':'block';};
+function out(){BPA.signOut();location.replace('/app/');}
+function remember(code,id,nm){try{localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_member_id',String(id));localStorage.setItem('bullpen_my_name',nm);sessionStorage.setItem('bp_app','1');}catch(e){}}
+async function load(){
+  var t=await BPA.fresh();
+  if(!t){location.replace('/app/signin.html?mode=in');return;}
+  var uid=BPA.uid(),list=$('list');
+  try{
+    var mem=await BPA.get('bullpen_members?user_id=eq.'+uid+'&select=id,league_code,name,season_points');
+    if(!Array.isArray(mem)) throw new Error('bad');
+    var html='';
+    if(mem.length){
+      var codes=mem.map(function(m){return encodeURIComponent(m.league_code);}).join(',');
+      var res=await Promise.all([BPA.get('bullpen_leagues?code=in.('+codes+')&select=code,name,format,scoring_mode,current_week,max_players'),BPA.get('bullpen_members?league_code=in.('+codes+')&select=league_code')]);
+      var lgs={};(res[0]||[]).forEach(function(l){lgs[l.code]=l;});
+      var cnt={};(res[1]||[]).forEach(function(m){cnt[m.league_code]=(cnt[m.league_code]||0)+1;});
+      mem.forEach(function(m){
+        var l=lgs[m.league_code];if(!l)return;
+        var fmt=(l.format==='nfl'?'NFL style':'FPL style')+' · '+(l.scoring_mode==='h2h'?'Head to head':'Points');
+        html+='<a class="lc" href="/bullpen-league.html?code='+encodeURIComponent(l.code)+'&mid='+m.id+'&app=1" data-c="'+esc(l.code)+'" data-i="'+m.id+'" data-n="'+esc(m.name)+'">'
+          +'<div class="n sport">'+esc(l.name)+'</div><div class="s">'+esc(fmt)+'</div>'
+          +'<div class="r"><div>Week<b>'+(l.current_week||1)+'</b></div><div>Teams<b>'+(cnt[l.code]||1)+(l.max_players?' / '+l.max_players:'')+'</b></div><div>Season pts<b>'+(m.season_points||0)+'</b></div></div></a>';
+      });
+    }
+    html=(html||'<div class="empty">You are not in a league yet.<br>Join one with a code, or start your own.</div>')
+      +'<div class="acts"><a class="btn" href="/bullpen.html?app=1">Create league</a><a class="btn ghost" href="/bullpen.html?app=1">Join with code</a></div>';
+    list.innerHTML=html;
+    list.querySelectorAll('.lc').forEach(function(a){a.addEventListener('click',function(){remember(a.dataset.c,a.dataset.i,a.dataset.n);});});
+  }catch(e){list.innerHTML='<div class="empty">Could not load your leagues.<br><a href="#" onclick="load();return false" style="color:var(--green)">Try again</a></div>';}
+}
+load();
+</script></body></html>

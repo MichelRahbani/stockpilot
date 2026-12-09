@@ -1,0 +1,39 @@
+/* Bullpen app skin for bullpen-league.html. Only loaded when the page is opened from the app (?app=1). */
+html.bpapp .nav{display:none}
+html.bpapp body{padding-bottom:calc(78px + env(safe-area-inset-bottom));background:#080c10}
+html.bpapp .page{padding:10px 12px 20px;max-width:560px}
+html.bpapp .grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+html.bpapp .card,html.bpapp .invite-card{border-radius:14px}
+html.bpapp .season-bar{flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;border-radius:14px;margin-bottom:12px}
+html.bpapp .season-bar-left{display:none}
+html.bpapp .season-stats{display:flex!important;justify-content:space-between;gap:8px}
+html.bpapp .countdown{display:flex!important;justify-content:center}
+html.bpapp .ap-off{display:none!important}
+#apHead{position:sticky;top:0;z-index:90;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:rgba(8,12,16,.96);border-bottom:1px solid #1e2832;backdrop-filter:blur(8px)}
+#apHead a,#apHead button{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;background:none;border:0;color:#e8eef2;cursor:pointer;font:inherit}
+#apHead .t{flex:1;min-width:0}
+#apHead .t b{display:block;font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:24px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apHead .t span{display:block;font-size:12px;color:#8a97a3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apHead .rules{font-size:13px;font-weight:700;color:#00e676}
+#apTabs{position:fixed;left:0;right:0;bottom:0;z-index:95;display:flex;background:#0a0f14;border-top:1px solid #1e2832;padding-bottom:env(safe-area-inset-bottom)}
+#apTabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;background:none;border:0;color:#8a97a3;font:500 11px var(--sp-font-sans,system-ui);cursor:pointer}
+#apTabs button.on{color:#00e676;font-weight:700}
+#apTabs svg{width:22px;height:22px}
+/* Players tab */
+#apPlayers{margin-bottom:12px}
+#apPlayers .srch{display:flex;gap:8px;margin-bottom:10px}
+#apPlayers input{flex:1;height:46px;background:#0f151c;border:1px solid #1e2832;border-radius:12px;color:#e8eef2;font:inherit;font-size:16px;padding:0 14px;outline:none}
+#apPlayers input:focus{border-color:#00e676}
+#apPlayers .go{height:46px;padding:0 16px;border:0;border-radius:12px;background:#00e676;color:#00180c;font-weight:800;cursor:pointer}
+#apPlayers .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
+#apPlayers .chips button{flex:none;border-radius:999px;padding:8px 14px;font:600 13px var(--sp-font-sans,system-ui);background:none;border:1px solid #2a3743;color:#e8eef2;cursor:pointer}
+#apPlayers .chips button.on{background:#00e676;color:#00180c;border-color:#00e676}
+#apPlayers .moves{font-size:12px;color:#8a97a3;margin:2px 2px 8px}
+#apPlayers .row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid #151d25}
+#apPlayers .tk{width:44px;height:44px;border-radius:10px;background:#16202a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex:none}
+#apPlayers .nm{flex:1;min-width:0}#apPlayers .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apPlayers .nm span{font-size:12px;color:#8a97a3;font-family:ui-monospace,monospace}
+#apPlayers .add{width:44px;height:44px;border-radius:50%;border:1px solid #00e676;background:none;color:#00e676;font-size:24px;line-height:1;cursor:pointer;flex:none}
+#apPlayers .empty{text-align:center;color:#8a97a3;padding:28px 8px;font-size:14px}
+html.bpapp #sp-lang-wrap{display:none!important}
+html.bpapp .sp-credit-line{display:none!important}

@@ -197,6 +197,15 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 <script src="/sp-motion.js"></script>
 <script src="/lang-toggle.js" defer></script>
 <link rel="manifest" href="/manifest.webmanifest"/>
+<script>(function(){try{
+  if(/[?&]app=1\b/.test(location.search)) sessionStorage.setItem('bp_app','1');
+  if(sessionStorage.getItem('bp_app')==='1'){
+    document.documentElement.classList.add('bpapp');
+    var m=document.querySelector('link[rel="manifest"]'); if(m) m.href='/app/manifest.webmanifest';
+    document.write('<link rel="stylesheet" href="/app/app-league.css"><script src="/app/app-auth.js"><\/script>');
+  }
+}catch(e){}})();</script>
+<script>if(window.BPA) BPA.freshSync();</script>
 <meta name="theme-color" content="#ffffff"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -460,6 +469,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 </div>
 
 <div class="toast" id="toast"></div>
+<script>if(document.documentElement.classList.contains('bpapp')){var _s=document.createElement('script');_s.src='/app/app-league.js';document.body.appendChild(_s);}</script>
 
 <script>
 const BACKEND='https://stockpilot-production-c94f.up.railway.app';

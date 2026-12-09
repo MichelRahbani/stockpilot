@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><title>Bullpen sign in</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bullpen"><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/sp-design.css"><link rel="stylesheet" href="/app/app.css"><script src="/app/app-auth.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script></head><body><div class="wrap" style="padding:56px 24px 24px">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:22px"><img src="/logo-mark-256.png" alt="" width="48" height="36" style="width:48px;height:auto"><div class="sport" style="font-weight:800;font-size:26px;letter-spacing:3px">Bullpen</div></div>
+<h1 class="sport" id="ttl" style="margin:0;font-weight:800;font-size:40px;line-height:1">Create your account</h1>
+<p id="sub" style="margin:8px 0 22px;font-size:14px;color:var(--muted);line-height:1.5">Draft stocks, face your friends head to head, and climb the league.</p>
+<div id="msg" class="msg"></div>
+<form id="f" onsubmit="return go(event)" novalidate>
+<div class="field" id="nameF"><label for="nm">Display name</label><input id="nm" autocomplete="nickname" placeholder="How your team shows up"></div>
+<div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@school.edu"></div>
+<div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+<button class="btn" id="go" type="submit" style="margin-top:6px">Create account</button></form>
+<div style="text-align:center;margin-top:18px;font-size:14px;color:var(--muted)"><span id="alt">Already have an account?</span> <a href="#" id="swap" style="color:var(--green);font-weight:700">Sign in</a></div>
+<div style="text-align:center;margin-top:12px"><a href="#" id="fg" style="font-size:12px;color:var(--muted);text-decoration:underline">Forgot password?</a></div>
+</div>
+<script>
+var mode=(new URLSearchParams(location.search).get('mode')==='in')?'in':'up';
+function $(i){return document.getElementById(i);}
+function show(t,k){var m=$('msg');m.textContent=t;m.className='msg '+k;}
+function paint(){var up=mode==='up';$('ttl').textContent=up?'Create your account':'Welcome back';$('sub').textContent=up?'Draft stocks, face your friends head to head, and climb the league.':'Sign in with the account you use on StockPilot.';$('nameF').style.display=up?'':'none';$('go').textContent=up?'Create account':'Sign in';$('alt').textContent=up?'Already have an account?':'New here?';$('swap').textContent=up?'Sign in':'Create account';$('pw').autocomplete=up?'new-password':'current-password';$('msg').className='msg';}
+$('swap').onclick=function(e){e.preventDefault();mode=mode==='up'?'in':'up';paint();};
+async function post(path,body){var r=await fetch(BPA.URL+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:BPA.KEY},body:JSON.stringify(body)});return r.json();}
+async function go(e){
+  e.preventDefault();
+  var email=$('em').value.trim(),pass=$('pw').value,name=$('nm').value.trim();
+  if(!email||!pass){show('Enter your email and password.','err');return false;}
+  if(mode==='up'&&(!name||pass.length<6)){show('Add a name and a password with at least 6 characters.','err');return false;}
+  $('go').disabled=true;show(mode==='up'?'Creating account...':'Signing in...','ok');
+  try{
+    var d=mode==='up'?await post('/auth/v1/signup',{email:email,password:pass}):await post('/auth/v1/token?grant_type=password',{email:email,password:pass});
+    if(!d.access_token){show((d.error&&d.error.message)||d.msg||d.error_description||(mode==='up'?'Could not create the account. Try a different email, or sign in if you already have one.':'Wrong email or password.'),'err');$('go').disabled=false;return false;}
+    BPA.store(d);localStorage.setItem('supabase_email',email);
+    localStorage.setItem('supabase_name',mode==='up'?name:email.split('@')[0]);
+    if(mode==='in'&&d.user){
+      try{
+        var h={apikey:BPA.KEY,Authorization:'Bearer '+d.access_token};
+        var lb=await (await fetch(BPA.URL+'/rest/v1/leaderboard?user_id=eq.'+d.user.id+'&select=nickname&limit=1',{headers:h})).json();
+        var pr=await (await fetch(BPA.URL+'/rest/v1/profiles?id=eq.'+d.user.id+'&select=full_name&limit=1',{headers:h})).json();
+        var better=(lb&&lb[0]&&lb[0].nickname)||(pr&&pr[0]&&pr[0].full_name);if(better)localStorage.setItem('supabase_name',better);
+      }catch(x){}
+    }
+    location.replace('/app/leagues.html');
+  }catch(x){show('Something went wrong. Check your connection and try again.','err');$('go').disabled=false;}
+  return false;
+}
+$('fg').onclick=async function(e){e.preventDefault();var em=$('em').value.trim();if(!em){show('Type your email above first.','err');return;}
+  try{await post('/auth/v1/recover',{email:em});show('Check your email for a reset link.','ok');}catch(x){show('Could not send the email.','err');}};
+paint();
+</script></body></html>
