@@ -65,6 +65,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 .r1{color:var(--gold)}.r2{color:#b0bec5}.r3{color:#bf8a30}
 .lb-name{font-size:14px;font-weight:600}
 .lb-picks{font-size:11px;color:var(--muted);font-family:var(--sp-font-mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.lb-chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}.lb-chips span{font:600 11px var(--sp-font-mono);padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.05);color:var(--muted)}.lb-chips b{font-weight:700;color:var(--text);margin-right:3px}
+.mu{border-bottom:1px solid var(--border)}.mu>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 20px}.mu>summary::-webkit-details-marker{display:none}
+.mu-n{font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-n.r{text-align:right}.mu-n small{display:block;font:500 10px var(--sp-font-mono);color:var(--muted);font-weight:400}
+.mu-sc{font-family:var(--sp-font-sport);font-stretch:72%;font-size:26px;display:block}.mu-vs{font-size:10px;letter-spacing:1px;color:var(--muted)}
+.mu-body{padding:0 20px 14px}.mu-row{display:grid;grid-template-columns:1fr 22px 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,0.05)}.mu-s{text-align:center;font:600 10px var(--sp-font-mono);color:var(--muted)}
+.mu-c{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}.mu-t b{font-size:13px;display:block}.mu-t small{font:500 10px var(--sp-font-mono);color:var(--muted)}.mu-c.r .mu-t{text-align:right}.mu-p{font:700 14px var(--sp-font-mono)}
+.mu-tot{border-top:2px solid var(--border);margin-top:4px;padding-top:9px}.mu-tot .mu-t b{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.mu-bn{font-size:10px;color:var(--muted);font-family:var(--sp-font-mono);padding-top:8px;display:grid;grid-template-columns:1fr 22px 1fr;gap:8px}.mu-bn div:last-child{text-align:right}
+@media(max-width:768px){.mu>summary{padding:12px}.mu-body{padding:0 12px 12px}.mu-sc{font-size:22px}}
 .lb-score{font-family:var(--sp-font-sport);font-stretch:72%;text-transform:uppercase;font-size:24px;text-align:right}
 .score-up{color:var(--green)}.score-down{color:var(--red)}.score-zero{color:var(--muted)}
 
@@ -180,7 +188,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sp-font-sans);min-
 .toast.ok{border-color:rgba(0,230,118,0.4);color:var(--green)}
 .toast.err{border-color:rgba(255,23,68,0.4);color:var(--red)}
 
-@media(max-width:768px){.grid{grid-template-columns:1fr;gap:12px}.season-stats,.countdown{display:none}.page{padding:16px 12px}.season-bar{padding:14px 16px;border-radius:6px}.lb-row{padding:10px 14px;gap:8px}.lb-picks{display:none}.lb-score{font-size:18px}.lb-rank{font-size:18px}.card-head{padding:12px 14px}.card-title{font-size:15px}.roster-tabs{padding:10px 14px 0}.roster-body{padding:12px 14px}.rslot{padding:8px 10px}.mhead{padding:14px 16px}.mbody{padding:14px 16px}.mfoot{padding:0 16px 16px}}
+@media(max-width:768px){.grid{grid-template-columns:1fr;gap:12px}.season-stats,.countdown{display:none}.page{padding:16px 12px}.season-bar{padding:14px 16px;border-radius:6px}.lb-row{padding:10px 14px;gap:8px}.lb-score{font-size:18px}.lb-rank{font-size:18px}.card-head{padding:12px 14px}.card-title{font-size:15px}.roster-tabs{padding:10px 14px 0}.roster-body{padding:12px 14px}.rslot{padding:8px 10px}.mhead{padding:14px 16px}.mbody{padding:14px 16px}.mfoot{padding:0 16px 16px}}
 @media(max-width:768px){.grid{grid-template-columns:minmax(0,1fr)}.col{min-width:0}.card-head{flex-wrap:wrap;gap:10px}.moves-btns .btn{white-space:nowrap;padding-left:8px!important;padding-right:8px!important}.moves-info{text-align:center}}
 .toast:not(.show){visibility:hidden;transition:transform .3s,visibility 0s .3s}
 </style>
@@ -987,6 +995,35 @@ function playoffStartText(){
   const d=new Date(ws.getTime()+k*7*864e5);
   return d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 }
+function pts2(v){ v=v||0; return (v>=0?'+':'')+v.toFixed(2); }
+function ptsCol(v){ return v>0?'var(--green)':v<0?'var(--red)':'var(--muted)'; }
+function stockLine(m,i){
+  const t=m&&(m.starters||[])[i]; if(!t) return null;
+  const x=m._scoreBreakdown&&m._scoreBreakdown.stocks.find(z=>z.ticker===t);
+  return {t:t,raw:x?x.rawReturn:null,c:x?x.contribution:null};
+}
+function muCell(l,right){
+  if(!l) return '<div class="mu-c"><span style="color:var(--muted)">-</span></div>';
+  const info='<div class="mu-t"><b>'+l.t+'</b>'+(l.raw==null?'':'<small>'+(l.raw>=0?'+':'')+l.raw.toFixed(2)+'%</small>')+'</div>';
+  const p='<div class="mu-p" style="color:'+ptsCol(l.c)+'">'+(l.c==null?'-':pts2(l.c))+'</div>';
+  return '<div class="mu-c'+(right?' r':'')+'">'+(right?p+info:info+p)+'</div>';
+}
+window._muState=window._muState||{};
+function matchupBlock(A,B,seedA,seedB){
+  const a=A.weekly_score||0,b=B.weekly_score||0,key=A.id+'-'+B.id;
+  const mine=[A,B].some(m=>m.id===myMemberId||m.name===myName);
+  const open=key in window._muState?window._muState[key]:mine;
+  const n=Math.max((A.starters||[]).length,(B.starters||[]).length);
+  const nm=(m,seed,r,win)=>'<div class="mu-n'+(r?' r':'')+'"><span class="mu-sc" style="color:'+(win?'var(--green)':'var(--text)')+'">'+pts2(m.weekly_score)+'</span>'+escapeHtml(m.name)+((m.id===myMemberId||m.name===myName)?' <span style="font-size:10px;color:var(--green)">(you)</span>':'')+'<small>'+(seed?'Seed #'+seed:recStr(m.id))+'</small></div>';
+  let rows='';
+  for(let i=0;i<n;i++) rows+='<div class="mu-row">'+muCell(stockLine(A,i),false)+'<div class="mu-s">'+(i+1)+'</div>'+muCell(stockLine(B,i),true)+'</div>';
+  const dv=m=>m._scoreBreakdown?pts2(m._scoreBreakdown.diversificationAdjust):'-';
+  rows+='<div class="mu-row"><div class="mu-c"><div class="mu-t"><b>Diversification</b></div><div class="mu-p" style="color:var(--muted)">'+dv(A)+'</div></div><div></div><div class="mu-c r"><div class="mu-p" style="color:var(--muted)">'+dv(B)+'</div><div class="mu-t"><b>Diversification</b></div></div></div>';
+  rows+='<div class="mu-row mu-tot"><div class="mu-c"><div class="mu-t"><b>Total</b></div><div class="mu-p" style="color:'+ptsCol(a)+'">'+pts2(a)+'</div></div><div></div><div class="mu-c r"><div class="mu-p" style="color:'+ptsCol(b)+'">'+pts2(b)+'</div><div class="mu-t"><b>Total</b></div></div></div>';
+  const bn=m=>(m.bench||[]).length?'Bench: '+(m.bench||[]).join(' ')+' (not scored)':'';
+  if((A.bench||[]).length||(B.bench||[]).length) rows+='<div class="mu-bn"><div>'+bn(A)+'</div><div></div><div>'+bn(B)+'</div></div>';
+  return '<details class="mu"'+(open?' open':'')+' ontoggle="window._muState[\''+key+'\']=this.open"><summary>'+nm(A,seedA,false,a>b)+'<div class="mu-vs">VS</div>'+nm(B,seedB,true,b>a)+'</summary><div class="mu-body">'+rows+'</div></details>';
+}
 function renderMatchups(){
   const card=document.getElementById('h2hCard'); if(!card) return;
   if(!isH2H()){ card.style.display='none'; return; }
@@ -1013,7 +1050,7 @@ function renderMatchups(){
     const pairs=po.round===1?(po.semis||[]):(po.final?[po.final]:[]);
     pairs.forEach(([a,b])=>{
       const A=get(a),B=get(b),sa=A.weekly_score||0,sb=B.weekly_score||0;
-      h+=`<div style="${row}">${side(A,sa>=sb,false,seeds.indexOf(String(a))+1)}<div style="color:var(--muted);font-size:11px;letter-spacing:1px">VS</div>${side(B,sb>sa,true,seeds.indexOf(String(b))+1)}</div>`;
+      h+=matchupBlock(A,B,seeds.indexOf(String(a))+1,seeds.indexOf(String(b))+1);
     });
     h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. The winner of each matchup moves on${po.round===1?' to the final':' and is the season champion'}. Ties go to the higher seed. Players not in the bracket are done for the season.</div>`;
   } else if(players.length<2){
@@ -1027,9 +1064,9 @@ function renderMatchups(){
         return;
       }
       const sa=a.weekly_score||0, sb=b.weekly_score||0;
-      h+=`<div style="${row}">${side(a,sa>sb,false)}<div style="color:var(--muted);font-size:11px;letter-spacing:1px">VS</div>${side(b,sb>sa,true)}</div>`;
+      h+=matchupBlock(a,b,0,0);
     });
-    h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. The better weekly score at the end of the week wins the matchup.</div>`;
+    h+=`<div style="padding:10px 20px;font-size:11px;color:var(--muted)">Live scores. Tap a matchup to see both rosters. The better weekly score at the end of the week wins.</div>`;
     const when=playoffStartText();
     if(when&&players.length>=4) h+=`<div style="padding:0 20px 12px;font-size:12px;color:var(--gold)">Playoffs: the top 4 by record start around ${when}.</div>`;
     else if(when) h+=`<div style="padding:0 20px 12px;font-size:12px;color:var(--muted)">Playoffs need at least 4 players with rosters. Below that, the best record wins the season.</div>`;
@@ -1185,10 +1222,10 @@ function renderLeaderboard(){
     const sc=weekScore>0?'score-up':weekScore<0?'score-down':'score-zero';
     const ss=(weekScore>=0?'+':'')+weekScore.toFixed(2)+' pts this week';
     const seasonPts = isH2H()?recStr(m.id):(m.season_points||0);
-    const picks=[...(m.starters||[])].slice(0,3).join(' · ')||'No picks yet';
+    const picks=(m.starters||[]).length?'<div class="lb-chips">'+(m.starters||[]).map(t=>{const x=m._scoreBreakdown&&m._scoreBreakdown.stocks.find(z=>z.ticker===t);return '<span><b>'+t+'</b>'+(x?`<i style="font-style:normal;color:${ptsCol(x.contribution)}">${pts2(x.contribution)}</i>`:'')+'</span>';}).join('')+'</div>':'<div class="lb-picks">No picks yet</div>';
     return `<div class="lb-row${isMe?' me':''}" onclick="previewMember('${m.id}')">
       <div class="lb-rank ${rankClass}">${rankIcon}</div>
-      <div><div class="lb-name">${escapeHtml(m.name)}${isMe?' <span style="font-size:10px;color:var(--green)">(you)</span>':''}</div><div class="lb-picks">${picks}</div></div>
+      <div><div class="lb-name">${escapeHtml(m.name)}${isMe?' <span style="font-size:10px;color:var(--green)">(you)</span>':''}</div>${picks}</div>
       <div style="text-align:right"><div class="lb-score ${sc}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" onclick="event.stopPropagation();showScoreBreakdown('${m.id}')" title="See how this score was calculated">${ss} <span style="opacity:0.6;font-size:11px">ⓘ</span></div><div style="font-size:10px;color:var(--gold);font-family:var(--sp-font-mono)">${isH2H()?seasonPts:seasonPts+'pts'}</div></div>
     </div>`;
   }).join('');
