@@ -38,7 +38,7 @@
     var tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.content='#080c10';
     var am=document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(am) am.content='Bullpen';
     var head=document.createElement('header'); head.id='apHead';
-    head.innerHTML='<a href="/app/leagues.html" aria-label="Back to my leagues"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div class="t"><b id="apTitle">League</b><span id="apSub"></span></div><button class="rules" onclick="showLeagueRules()">Rules</button>';
+    head.innerHTML='<a href="/play/leagues.html" aria-label="Back to my leagues"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div class="t"><b id="apTitle">League</b><span id="apSub"></span></div><button class="rules" onclick="showLeagueRules()">Rules</button>';
     document.body.insertBefore(head,document.body.firstChild);
     var bar=document.createElement('nav'); bar.id='apTabs'; bar.setAttribute('aria-label','League tabs');
     bar.innerHTML=TABS.map(function(t){return '<button data-k="'+t[0]+'">'+svg(ICON[t[0]])+t[1]+'</button>';}).join('');
