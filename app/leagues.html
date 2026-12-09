@@ -19,7 +19,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:22p
 #menu{display:none;position:absolute;right:16px;top:64px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;z-index:5;min-width:190px}#menu a,#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:12px;border-radius:8px;cursor:pointer}
 </style><script src="/league-actions.js"></script><script src="/moderation.js"></script><script src="/pfp.js"></script></head><body><div class="wrap">
 <header><div class="sport" style="font-weight:800;font-size:34px;letter-spacing:1px;line-height:1">My Leagues</div><button class="av" id="av" aria-label="Account menu">M</button></header>
-<div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><button id="ph" type="button">Change profile photo</button><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button></div>
+<div id="menu"><div id="who" style="padding:10px 12px;font-size:12px;color:var(--muted)"></div><button id="ph" type="button">Change profile photo</button><a href="/bullpen.html" onclick="sessionStorage.removeItem('bp_app')">Open the full site</a><button onclick="out()">Sign out</button><button id="del" type="button" style="color:#ff5252">Delete account</button></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-label="League options"><div class="h" id="sheetTitle"></div><button id="shLeave">Leave league</button><button class="red" id="shDel" style="display:none">Delete league</button><button class="x" id="shX">Cancel</button></div></div>
 <div class="list" id="list"><div class="empty">Loading your leagues...</div></div>
 </div>
@@ -32,6 +32,24 @@ $('av').onclick=function(){var m=$('menu');m.style.display=m.style.display==='bl
 $('ph').onclick=async function(){try{$('menu').style.display='none';var r=await SPPfp.pick();if(r)setMe();}catch(e){alert(e&&e.message?e.message:'Could not update your photo');}};
 function setMe(){var u=BPA.uid();if(u){$('av').setAttribute('data-pfp',u);SPPfp.refresh();}}
 setTimeout(setMe,50);
+var API='https://stockpilot-production-c94f.up.railway.app';
+$('del').onclick=async function(){
+  $('menu').style.display='none';
+  var em=(localStorage.getItem('supabase_email')||'').trim();
+  var t=await BPA.fresh(); if(!t){location.replace('/app/signin.html?mode=in');return;}
+  if(!confirm('Delete your account? This permanently removes your account, your teams and your data. It cannot be undone.'))return;
+  var typed=prompt('To confirm, type your email address:'+(em?'\n('+em+')':''));
+  if(typed===null)return;
+  try{
+    var r=await fetch(API+'/api/account/delete',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({confirm:'DELETE',confirmEmail:typed.trim()})});
+    var d=await r.json().catch(function(){return {};});
+    if(r.ok){BPA.signOut();try{localStorage.clear();}catch(e){}alert('Your account was deleted.');location.replace('/app/');return;}
+    if(d.error==='owns_data')alert('You are the commissioner of a league. Delete those leagues first (League tab, Manage League), then try again.');
+    else if(d.error==='confirmation_mismatch')alert('That email did not match your account.');
+    else if(d.error==='not_enabled'||d.error==='not_configured'||d.error==='not_enabled_for_account')alert('Account deletion is not switched on yet. Email michelrahbani05@gmail.com and we will delete it for you.');
+    else alert('Could not delete the account. Try again, or email michelrahbani05@gmail.com.');
+  }catch(e){alert('No connection. Try again.');}
+};
 function out(){BPA.signOut();location.replace('/app/');}
 function remember(code,id,nm){try{localStorage.setItem('bullpen_my_league',code);localStorage.setItem('bullpen_my_member_id',String(id));localStorage.setItem('bullpen_my_name',nm);sessionStorage.setItem('bp_app','1');}catch(e){}}
 async function load(){

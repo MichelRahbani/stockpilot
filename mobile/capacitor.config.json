@@ -1,0 +1,16 @@
+{
+  "appId": "com.mystockspilot.bullpen",
+  "appName": "Bullpen",
+  "webDir": "www",
+  "server": {
+    "url": "https://mystockspilot.com/app/",
+    "cleartext": false,
+    "allowNavigation": ["mystockspilot.com", "*.mystockspilot.com", "*.supabase.co", "stockpilot-production-c94f.up.railway.app"]
+  },
+  "ios": { "contentInset": "never", "backgroundColor": "#080c10" },
+  "android": { "backgroundColor": "#080c10" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#080c10", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#080c10" }
+  }
+}
